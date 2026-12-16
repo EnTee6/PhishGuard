@@ -15,6 +15,16 @@ Gói ZIP đã có mô hình và runtime để cài trực tiếp. Giữ thư m�
 
 Xem thêm hướng dẫn nạp tiện ích cục bộ của [Chrome](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) và [Edge](https://learn.microsoft.com/en-us/microsoft-edge/extensions-chromium/getting-started/extension-sideloading#locally-installing-and-running-an-extension).
 
+## Giao diện PhishGuard v1.1.2
+
+**Popup** hiển thị kết quả quét URL của tab hiện tại và điểm của từng mô hình.
+
+![Popup PhishGuard hiển thị kết quả quét URL](docs/screenshots/popup-v1.1.2.png)
+
+**Trang cảnh báo** hiển thị URL và điểm khi kết quả quét đạt ngưỡng cảnh báo. Ảnh dùng URL giả lập.
+
+![Trang cảnh báo PhishGuard hiển thị URL giả lập và điểm cảnh báo](docs/screenshots/warning-v1.1.2.png)
+
 ## Build từ mã nguồn
 
 Yêu cầu Node.js 24 và npm 11. Mô hình đã xuất được lưu trong `outputs_export/`.
