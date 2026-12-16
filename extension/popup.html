@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PhishGuard</title>
+<link rel="stylesheet" href="popup.css">
+<main class="app">
+  <header class="head">
+    <img class="logo" src="icons/icon48.png" alt="">
+    <div class="brand">
+      <h1>PhishGuard</h1>
+      <p>Bảo vệ phishing cục bộ</p>
+    </div>
+    <label class="switch" title="Bật/tắt bảo vệ tự động">
+      <input id="enabled" type="checkbox" aria-label="Bật/tắt bảo vệ tự động">
+      <span></span>
+    </label>
+  </header>
+
+  <section class="card" id="status" role="status" aria-live="polite">
+    <div class="line">
+      <span id="pill" class="pill muted">Đang kiểm tra</span>
+      <span id="latency" class="latency"></span>
+    </div>
+    <p id="host" class="host" title="">Đang đọc tab...</p>
+    <div class="meter" aria-hidden="true"><div id="bar"></div></div>
+    <div class="line">
+      <span id="verdict" class="verdict">Đang chấm điểm</span>
+      <b id="score" class="score">--</b>
+    </div>
+    <p id="message" class="message">Đang chấm điểm URL...</p>
+    <button id="rescan" class="btn primary" type="button">Quét lại</button>
+  </section>
+
+  <details class="card details">
+    <summary>Điểm từng mô hình</summary>
+    <div class="base"><span>XGBoost</span><b id="xgb">--</b></div>
+    <div class="base"><span>Random Forest</span><b id="rf">--</b></div>
+    <div class="base"><span>SVM n-gram</span><b id="svm">--</b></div>
+    <div class="meta">Ngưỡng cảnh báo: <b id="threshold">--</b></div>
+  </details>
+
+  <footer>Xử lý trên máy · Không gửi URL ra ngoài</footer>
+</main>
+<script src="popup.js"></script>

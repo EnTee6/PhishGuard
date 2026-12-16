@@ -1,0 +1,6 @@
+google.com www.google.com github.com facebook.com youtube.com wikipedia.org amazon.com microsoft.com
+apple.com twitter.com x.com linkedin.com netflix.com paypal.com stackoverflow.com reddit.com
+vietcombank.com.vn vnexpress.net zalo.me shopee.vn tiki.vn gov.vn fpt.com.vn bing.com live.com
+office.com outlook.com yahoo.com instagram.com whatsapp.com zoom.us dropbox.com adobe.com
+cloudflare.com mozilla.org python.org nodejs.org bbc.co.uk nytimes.com cnn.com example.com
+www.example.com mail.google.com accounts.google.com drive.google.com docs.google.com login.microsoftonline.com

@@ -1,0 +1,266 @@
+// node tests/e2e_extension.mjs [chrome|edge] [thư mục extension]
+// PHISHGUARD_BROWSER_PATH có thể trỏ tới Chrome hoặc Edge ở vị trí khác.
+// Nạp tiện ích vào trình duyệt thật; mọi yêu cầu HTTP(S) của tab dùng nội dung cục bộ.
+// Kết quả lưu riêng trong test-results/, không ghi đè số đo báo cáo cũ.
+import fs from "fs";
+import path from "path";
+import puppeteer from "puppeteer-core";
+import { launchEdge } from "./launch_edge.mjs";
+
+const which = process.argv[2] || "chrome";
+if (!["chrome", "edge"].includes(which)) throw new Error("Browser phải là chrome hoặc edge");
+const outDir = path.resolve("test-results", `e2e-${which}-${new Date().toISOString().replace(/[:.]/g, "-")}`);
+fs.mkdirSync(outDir, { recursive: true });
+const offlinePage = async (browser) => {
+  const page = await browser.newPage();
+  await page.setRequestInterception(true);
+  page.on("request", req => /^https?:/i.test(req.url())
+    ? req.respond({ status: 200, contentType: "text/html", body: "<!doctype html><title>Offline test</title><p>Local test content</p>" })
+    : req.continue());
+  return page;
+};
+const validPrediction = r => r?.ok === true && Number.isFinite(r.p) && r.p >= 0 && r.p <= 1
+  && Number.isFinite(r.ms) && r.ms >= 0 && typeof r.isPhishing === "boolean";
+const windowsExe = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
+const exe = process.env.PHISHGUARD_BROWSER_PATH || (process.platform === "win32" ? windowsExe : undefined);
+if (which === "chrome" && !exe) throw new Error("Đặt PHISHGUARD_BROWSER_PATH tới tệp thực thi Chrome.");
+const extPath = path.resolve(process.argv[3] || "extension");
+
+const cases = JSON.parse(fs.readFileSync("tests/fixtures/feature_parity_cases.json", "utf8"))
+  .filter((c) => /^https?:/i.test(c.url));
+const threshold = JSON.parse(fs.readFileSync("outputs_export/meta.json", "utf8"))["threshold_fpr_0.1pct"];
+// Dùng ca HTTP(S) hợp lệ ngoài host nội bộ để kiểm tra cảnh báo tự động.
+const isRemoteCase = (u) => {
+  try {
+    const h = new URL(u).hostname.toLowerCase();
+    return !/^(localhost|.*\.localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|0x7f|0\.0\.0\.0|\[?::1\]?$|.*\.local$)/.test(h);
+  } catch { return false; }
+};
+const phish = cases.filter((c) => c.p_stack > threshold + 1e-4 && isRemoteCase(c.url)).slice(0, 5);
+const legit = cases.filter((c) => c.p_stack < 0.01 && isRemoteCase(c.url)).slice(0, 5);
+if (phish.length < 3 || legit.length < 3) throw new Error("Không đủ ca kiểm thử trong feature_parity_cases.json");
+
+const edge = which === "edge" ? await launchEdge(extPath, process.env.PHISHGUARD_BROWSER_PATH) : null;
+const browser = edge?.browser ?? await puppeteer.launch({
+  executablePath: exe, headless: true, pipe: true, enableExtensions: true,
+  args: ["--no-first-run", "--no-default-browser-check", "--disable-background-networking"],
+});
+let fail = 0;
+const report = {
+  browser: await browser.version(),
+  extension_version: null,
+  extension_path: extPath,
+  network: "Tab HTTP(S) requests intercepted and served local HTML",
+  first_call_ms: null,
+  first_inference_ms: null,
+  cold_load_ms: null,
+  n_predictions: 0,
+  max_abs_diff: 0,
+  decision_flips: 0,
+  p50_ms: null, p95_ms: null, p99_ms: null,
+  phish_blocked: 0, phish_total: 0,
+  legit_allowed: 0, legit_total: 0,
+  local_allowed: false,
+  allow_once: false,
+  warning_page: null,
+  popup_ui: null,
+  popup_toggle: false,
+};
+try {
+  let id;
+  if (edge) {
+    const worker = await browser.waitForTarget(
+      (target) => target.type() === "service_worker" && /^chrome-extension:\/\//.test(target.url())
+        && target.url().endsWith("/background.js"),
+      { timeout: 15000 },
+    );
+    id = new URL(worker.url()).hostname;
+  } else {
+    id = await browser.installExtension(extPath);
+  }
+  console.log(`[${which}] extension id: ${id}`);
+  const swTarget = await browser.waitForTarget((t) => t.type() === "service_worker" && t.url().includes(id), { timeout: 15000 });
+  const sw = await swTarget.worker();
+  report.extension_version = await sw.evaluate(() => chrome.runtime.getManifest().version);
+  if (report.extension_version !== JSON.parse(fs.readFileSync(path.join(extPath, "manifest.json"), "utf8")).version) {
+    throw new Error("Phiên bản extension đang chạy không khớp gói kiểm thử.");
+  }
+
+  // UI popup: hiển thị, bật/tắt bảo vệ và badge
+  const popup = await offlinePage(browser);
+  await popup.setViewport({ width: 360, height: 620 });
+  await popup.bringToFront();
+  await popup.goto(`chrome-extension://${id}/popup.html`, { waitUntil: "domcontentloaded", timeout: 15000 });
+  await popup.waitForSelector("#status", { timeout: 5000 });
+  report.popup_ui = await popup.evaluate(() => ({
+    title: document.querySelector("h1")?.textContent || "",
+    toggle: Boolean(document.querySelector("#enabled")),
+    rescan: Boolean(document.querySelector("#rescan")),
+    verdict: document.querySelector("#verdict")?.textContent || "",
+  }));
+  if (!report.popup_ui.title || !report.popup_ui.toggle || !report.popup_ui.rescan) fail++;
+  await popup.click(".switch");
+  await new Promise((r) => setTimeout(r, 300));
+  const off = await sw.evaluate(async () => ({
+    enabled: (await chrome.storage.local.get("enabled")).enabled,
+    badge: await chrome.action.getBadgeText({}),
+  }));
+  await popup.screenshot({ path: path.join(outDir, "popup_page.png") });
+  await popup.click(".switch");
+  await new Promise((r) => setTimeout(r, 300));
+  const on = await sw.evaluate(async () => (await chrome.storage.local.get("enabled")).enabled);
+  report.popup_toggle = off.enabled === false && off.badge === "OFF" && on === true;
+  console.log(report.popup_toggle ? "POPUP UI ✔" : "POPUP UI ✘", JSON.stringify(report.popup_ui));
+  if (!report.popup_toggle) fail++;
+  await popup.close();
+
+  // warmup chạy nền lúc cài; đọc thời gian nạp mô hình thật
+  for (let i = 0; i < 40; i++) {
+    const { warmup_ms } = await sw.evaluate(() => chrome.storage.session.get("warmup_ms"));
+    if (Number.isFinite(warmup_ms)) { report.cold_load_ms = warmup_ms; break; }
+    await new Promise((r) => setTimeout(r, 150));
+  }
+  console.log(`Nạp mô hình nền (cold): ${report.cold_load_ms == null ? "KHÔNG ĐO ĐƯỢC" : report.cold_load_ms.toFixed(0) + " ms"}`);
+  if (report.cold_load_ms == null) fail++;
+
+  // gọi trực tiếp offscreen để đo độ trễ và thời gian nạp lần đầu
+  const t0 = Date.now();
+  const first = await sw.evaluate(async (u) => {
+    await chrome.offscreen.createDocument({ url: "offscreen.html", reasons: ["WORKERS"], justification: "test" })
+      .catch(() => {});
+    return chrome.runtime.sendMessage({ target: "offscreen", type: "predict", url: u });
+  }, phish[0].url);
+  report.first_call_ms = Date.now() - t0;
+  if (!validPrediction(first)) throw new Error(`First prediction invalid: ${JSON.stringify(first)}`);
+  report.first_inference_ms = first.ms;
+  console.log(`Lần đầu sau warmup: ${report.first_call_ms} ms ->`, JSON.stringify(first));
+
+  const ms = [];
+  const check = async (c) => {
+    const r = await sw.evaluate((u) => chrome.runtime.sendMessage({ target: "offscreen", type: "predict", url: u }), c.url);
+    if (!validPrediction(r) || !Number.isFinite(c.p_stack)) { fail++; console.log("LỖI", c.url, r); return; }
+    report.n_predictions++;
+    const d = Math.abs(r.p - c.p_stack);
+    report.max_abs_diff = Math.max(report.max_abs_diff, d);
+    if ((r.p >= threshold) !== (c.p_stack >= threshold) || r.isPhishing !== (r.p >= threshold)) {
+      report.decision_flips++; fail++;
+    }
+    if (d > 1e-4) { fail++; console.log("LỆCH", c.url, r, c.p_stack); }
+    ms.push(r.ms);
+  };
+  for (const c of [...phish, ...legit, ...cases.slice(0, 100)]) await check(c);
+  ms.sort((a, b) => a - b);
+  const q = (x) => ms[Math.min(ms.length - 1, Math.floor(x * ms.length))];
+  report.p50_ms = q(0.5);
+  report.p95_ms = q(0.95);
+  report.p99_ms = q(0.99);
+  console.log(`Suy luận trong offscreen (ms): p50=${report.p50_ms.toFixed(2)} p95=${report.p95_ms.toFixed(2)}`);
+
+
+  // điều hướng thật
+  for (const c of phish.slice(0, 3)) {
+    const page = await offlinePage(browser);
+    await page.goto(c.url, { waitUntil: "domcontentloaded", timeout: 15000 }).catch(() => {});
+    await new Promise((r) => setTimeout(r, 500));
+    const blocked = page.url().startsWith(`chrome-extension://${id}/warning.html`);
+    console.log(blocked ? "CHẶN ✔" : "KHÔNG CHẶN ✘", c.url.slice(0, 80));
+    if (blocked) report.phish_blocked++; else fail++;
+    await page.close();
+  }
+  for (const c of legit.slice(0, 3)) {
+    const page = await offlinePage(browser);
+    await page.goto(c.url, { waitUntil: "domcontentloaded", timeout: 15000 }).catch(() => {});
+    await new Promise((r) => setTimeout(r, 500));
+    const blocked = page.url().startsWith(`chrome-extension://${id}/`);
+    console.log(blocked ? "CHẶN NHẦM ✘" : "CHO QUA ✔", c.url.slice(0, 80), "->", page.url().slice(0, 100));
+    if (blocked) fail++; else report.legit_allowed++;
+    await page.close();
+  }
+  report.phish_total = 3;
+  report.legit_total = 3;
+
+  // host nội bộ không bị cảnh báo
+  const localPage = await offlinePage(browser);
+  await localPage.goto("http://localhost:3000/", { waitUntil: "domcontentloaded", timeout: 5000 }).catch(() => {});
+  await new Promise((r) => setTimeout(r, 300));
+  const localBlocked = localPage.url().startsWith(`chrome-extension://${id}/`);
+  report.local_allowed = !localBlocked;
+  console.log(localBlocked ? "CHẶN LOCAL ✘" : "CHO QUA LOCAL ✔", localPage.url());
+  if (localBlocked) fail++;
+  await localPage.close();
+
+  // Giữ kết quả suy luận A, chuyển sang trang nội bộ B rồi mới trả A.
+  const racePage = await offlinePage(browser);
+  const raceUrl = phish.find(c => c.url.startsWith('https:')).url;
+  await sw.evaluate(url => {
+    const original = chrome.runtime.sendMessage.bind(chrome.runtime);
+    globalThis.raceOriginal = original;
+    globalThis.raceWaiting = false;
+    chrome.runtime.sendMessage = async msg => {
+      const result = await original(msg);
+      if (msg.target === 'offscreen' && msg.url === url) {
+        globalThis.raceWaiting = true;
+        await new Promise(resolve => { globalThis.releaseRace = resolve; });
+      }
+      return result;
+    };
+  }, raceUrl);
+  try {
+    await racePage.goto(raceUrl, { waitUntil: 'domcontentloaded' });
+    for (let i = 0; i < 100 && !(await sw.evaluate(() => globalThis.raceWaiting)); i++) {
+      await new Promise(resolve => setTimeout(resolve, 20));
+    }
+    if (!(await sw.evaluate(() => globalThis.raceWaiting))) throw new Error('Không giữ được suy luận chậm');
+    await racePage.goto('http://localhost:3000/race-safe', { waitUntil: 'domcontentloaded' });
+    await sw.evaluate(() => globalThis.releaseRace());
+    await new Promise(resolve => setTimeout(resolve, 300));
+    report.stale_prediction_ignored = racePage.url() === 'http://localhost:3000/race-safe';
+    if (!report.stale_prediction_ignored) fail++;
+  } finally {
+    await sw.evaluate(() => {
+      globalThis.releaseRace?.();
+      chrome.runtime.sendMessage = globalThis.raceOriginal;
+    });
+    await racePage.close();
+  }
+
+  // trang cảnh báo + nút "Vẫn tiếp tục" (allow-once)
+  const page = await offlinePage(browser);
+  await page.setViewport({ width: 1280, height: 800 });
+  await page.goto(phish[0].url, { waitUntil: "domcontentloaded", timeout: 15000 }).catch(() => {});
+  await new Promise((r) => setTimeout(r, 500));
+  const warning = await page.evaluate(() => ({
+    url: document.getElementById("url")?.textContent,
+    prob: document.getElementById("prob")?.textContent,
+  }));
+  const inspectedUrl = new URL(page.url()).searchParams.get('url');
+  const original = new URL(phish[0].url), inspected = inspectedUrl && new URL(inspectedUrl);
+  const sameTarget = inspected && original.hostname === inspected.hostname && original.pathname === inspected.pathname
+    && original.search === inspected.search && (original.protocol === inspected.protocol
+      || (original.protocol === 'http:' && inspected.protocol === 'https:'));
+  report.warning_page = sameTarget && warning.url === inspectedUrl ? warning : null;
+  console.log("Trang cảnh báo:", JSON.stringify(warning));
+  if (!report.warning_page) fail++;
+  await page.screenshot({ path: path.join(outDir, "warning_page.png"), fullPage: true });
+
+  await page.click("#go").catch(() => {});
+  await new Promise((r) => setTimeout(r, 500));
+  const allow = await sw.evaluate(async () => (await chrome.storage.session.get("allow")).allow || {});
+  report.allow_once = Boolean(allow[inspectedUrl]);
+  if (!report.allow_once) fail++;
+  const page2 = await offlinePage(browser);
+  await page2.goto(inspectedUrl, { waitUntil: "domcontentloaded", timeout: 15000 }).catch(() => {});
+  await new Promise((r) => setTimeout(r, 500));
+  const blockedAgain = page2.url().startsWith(`chrome-extension://${id}/warning.html`);
+  console.log(report.allow_once && !blockedAgain ? "ALLOW-ONCE ✔" : "ALLOW-ONCE ✘");
+  if (blockedAgain) fail++;
+  await page2.close();
+  await page.close();
+} finally {
+  if (edge) await edge.close();
+  else await browser.close();
+}
+fs.writeFileSync(path.join(outDir, `extension_check_${which}.json`), JSON.stringify(report, null, 1));
+console.log(`Kết quả: ${outDir}`);
+console.log(fail ? `THẤT BẠI (${fail} lỗi)` : "THÀNH CÔNG");
+process.exitCode = fail ? 1 : 0;

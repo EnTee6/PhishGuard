@@ -1,0 +1,121 @@
+{
+  "date": "2026-12-16",
+  "datasets_tested_local_sha256": {
+    "PhiUSIIL_Phishing_URL_Dataset.csv": "a236549cd369cd80bd478ff8e1779cbf44c58d5c3f79f7a51a1adbed7d06d1c6",
+    "phreshphish_urls.parquet": "5d599866dc2c95c7ef2d147b2e92457deb6217d625f552285a5cd79fefb6e2c6",
+    "top-1m.csv": "cfff1814ad250e3c073415ef65082578e8e849324c4f77d28a067de2ed56d549"
+  },
+  "reproduction": {
+    "t_stack_max_delta": 4.996003610813204e-16,
+    "v_stack_max_delta": 5.551115123125783e-16,
+    "thresholds": [
+      0.9932406129829678,
+      0.9932406129829678
+    ],
+    "test_decision_flips": 0,
+    "exact_model_files": {
+      "xgb.onnx": false,
+      "rf.onnx": false,
+      "ngram_w.bin": true,
+      "feature_spec.json": true,
+      "meta.json": false
+    },
+    "cache_array_matches": {
+      "X": true,
+      "y": true,
+      "groups": true,
+      "dates": true,
+      "split": true
+    },
+    "ngram_cache_sha_match": true,
+    "phiusiil_B_own_max_metric_delta": 2.220446049250313e-16,
+    "phiusiil_A_all_max_metric_delta": 0.0,
+    "reproduced_phresh_test_confusion": {
+      "tp": 46569,
+      "fp": 98,
+      "fn": 30231,
+      "tn": 91162
+    },
+    "reproduced_phresh_test_metrics": {
+      "ROC-AUC": 0.9753806651896596,
+      "PR-AUC": 0.9789722198638556,
+      "F1": 0.9349312099447146,
+      "MCC": 0.8834316482735086,
+      "TPR@FPR1%": 0.8430208333333333,
+      "TPR@FPR0.1%": 0.5835286458333333
+    },
+    "onnx_export_check": 0,
+    "both_onnx_identical_after_normalizing_graph_name": true,
+    "phiusiil_url_count": 235370,
+    "phreshphish_url_count": 666315,
+    "phreshphish_train_validation_test": [
+      372381,
+      125874,
+      168060
+    ],
+    "onnx_export_checked_samples": 2000,
+    "auxiliary_commands": {
+      "build_allowlist": "passed",
+      "eval_allowlist": "passed",
+      "probe_ngram_configurations_completed": 3
+    }
+  },
+  "release": {
+    "version": "1.1.2",
+    "sha256": "b84f35f3e3cbb20caf8ba842a546b897c3c238b37305b1b70b56ae9c55dadb15",
+    "files": 26,
+    "zip_bytes": 5280724,
+    "uncompressed_bytes": 22918587,
+    "both_onnx_notices_included": true
+  },
+  "clean_package_checks": {
+    "navigation_unit_pass": 13,
+    "cache_unit_pass": 7,
+    "parity_cases_pass": 417,
+    "public_fixture_wasm_max_abs_diff": 1.8e-07,
+    "public_fixture_wasm_decision_flips": 0,
+    "popular_sites_flagged": 0,
+    "popular_sites_checked": 47,
+    "npm_audit_vulnerabilities": 0,
+    "replayed_from_git_index": true,
+    "zip_sha256_matches_staged_checkout": true,
+    "chrome_and_edge_replayed_from_staged_checkout": true,
+    "fresh_python_314_environment": {
+      "requirements_install": "passed",
+      "pip_check": "passed",
+      "cache_tests_passed": 7
+    }
+  },
+  "e2e_unpacked_release": {
+    "chrome": {
+      "browser": "Chrome/159.0.8154.59",
+      "extension_version": "1.1.2",
+      "n_predictions": 108,
+      "max_abs_diff": 1.804964992746516e-07,
+      "decision_flips": 0,
+      "phish_blocked": 3,
+      "phish_total": 3,
+      "legit_allowed": 3,
+      "legit_total": 3,
+      "local_allowed": true,
+      "allow_once": true,
+      "popup_toggle": true,
+      "stale_prediction_ignored": true
+    },
+    "edge": {
+      "browser": "Edg/159.0.4402.55",
+      "extension_version": "1.1.2",
+      "n_predictions": 108,
+      "max_abs_diff": 1.804964992746516e-07,
+      "decision_flips": 0,
+      "phish_blocked": 3,
+      "phish_total": 3,
+      "legit_allowed": 3,
+      "legit_total": 3,
+      "local_allowed": true,
+      "allow_once": true,
+      "popup_toggle": true,
+      "stale_prediction_ignored": true
+    }
+  }
+}

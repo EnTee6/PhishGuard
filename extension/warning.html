@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cảnh báo phishing — PhishGuard</title>
+<style>
+  :root {
+    --bg: #0b1220;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --red: #c0392b;
+    --red-dark: #7f1d1d;
+    --red-soft: #fef2f2;
+    --green: #15803d;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 28px 18px;
+    background: radial-gradient(1100px 500px at 50% -10%, #23324d 0%, var(--bg) 60%);
+    color: var(--text);
+    font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+
+  main {
+    width: min(640px, 100%);
+    background: var(--card);
+    border-radius: 18px;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, .35);
+    padding: 26px;
+    border-top: 5px solid var(--red);
+  }
+
+  .top { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .logo { width: 34px; height: 34px; }
+  .brand { font-weight: 800; letter-spacing: -.2px; color: var(--red-dark); }
+  .badge {
+    margin-left: auto;
+    padding: 5px 9px;
+    border-radius: 999px;
+    background: var(--red-soft);
+    color: var(--red);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+
+  h1 { margin: 0 0 8px; font-size: 25px; line-height: 1.2; letter-spacing: -.4px; }
+  .lead { margin: 0 0 18px; color: var(--muted); }
+
+  .target {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px;
+    background: #f8fafc;
+  }
+  .target .label { margin: 0 0 2px; color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+  .target .host { margin: 0 0 6px; font-size: 17px; font-weight: 800; word-break: break-all; }
+  code {
+    display: block;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: #eef2f7;
+    color: #334155;
+    font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+    word-break: break-all;
+  }
+
+  .risk { margin: 18px 0 16px; }
+  .risk-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .risk-head span { color: var(--muted); font-size: 13px; }
+  .risk-head b { color: var(--red); font-size: 22px; font-variant-numeric: tabular-nums; }
+  .meter { height: 10px; margin: 8px 0 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
+  .meter > div { height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #f59e0b, var(--red)); transition: width .3s ease; }
+  .hint { margin: 0; color: var(--muted); font-size: 12px; }
+
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  button {
+    font: inherit;
+    font-weight: 800;
+    border-radius: 10px;
+    padding: 11px 14px;
+    cursor: pointer;
+  }
+  #back { background: var(--green); border: 1px solid var(--green); color: #fff; }
+  #go { background: #fff; border: 1px solid #cbd5e1; color: #475569; }
+  #back:focus-visible, #go:focus-visible, #copy:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+
+  .copy-row { margin-top: 10px; text-align: right; }
+  #copy { padding: 4px 8px; border: 0; background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; text-decoration: underline; }
+
+  .note { margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+
+  @media (max-width: 520px) {
+    main { padding: 20px; }
+    h1 { font-size: 22px; }
+    .actions { grid-template-columns: 1fr; }
+  }
+
+  @media (prefers-color-scheme: dark) {
+    body { background: radial-gradient(1100px 500px at 50% -10%, #1b2740 0%, #070b14 60%); }
+    main { background: #111a2c; color: #e2e8f0; border-top-color: #e05252; }
+    .brand { color: #fca5a5; }
+    .lead, .hint, .note, .risk-head span, #copy { color: #94a3b8; }
+    .target { background: #0d1626; border-color: #243044; }
+    code { background: #0a111d; color: #cbd5e1; }
+    .meter { background: #243044; }
+    #go { background: #111a2c; border-color: #334155; color: #cbd5e1; }
+    .note { border-top-color: #243044; }
+  }
+</style>
+<main>
+  <div class="top">
+    <img class="logo" src="icons/icon48.png" alt="">
+    <span class="brand">PhishGuard</span>
+    <span class="badge">Cảnh báo phishing</span>
+  </div>
+
+  <h1>Trang này có thể là phishing</h1>
+  <p class="lead">Mô hình đánh giá URL sau đây có khả năng giả mạo để đánh cắp thông tin đăng nhập hoặc thông tin tài chính.</p>
+
+  <section class="target" aria-label="URL bị cảnh báo">
+    <p class="label">Tên miền</p>
+    <p class="host" id="host">—</p>
+    <code id="url"></code>
+  </section>
+
+  <section class="risk">
+    <div class="risk-head"><span>Xác suất phishing</span><b id="prob">—</b></div>
+    <div class="meter" aria-hidden="true"><div id="bar"></div></div>
+    <p class="hint">Ngưỡng cảnh báo của mô hình: <b id="threshold">—</b></p>
+  </section>
+
+  <div class="actions">
+    <button id="back" type="button">Quay lại an toàn</button>
+    <button id="go" type="button">Vẫn tiếp tục</button>
+  </div>
+  <div class="copy-row"><button id="copy" type="button">Sao chép URL</button></div>
+
+  <p class="note">Việc kiểm tra diễn ra hoàn toàn trên máy của bạn; URL không được gửi ra ngoài. Đây là cảnh báo dự đoán nên có thể sai. Không nhập mật khẩu, mã OTP hoặc thông tin thẻ trên trang này.</p>
+</main>
+<script src="warning.js"></script>
+

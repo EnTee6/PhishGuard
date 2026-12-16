@@ -1,0 +1,4 @@
+* text=auto eol=lf
+/extension/** -text
+/export_onnx.py -text
+/outputs_export/** -text

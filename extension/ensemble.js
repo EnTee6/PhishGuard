@@ -1,0 +1,53 @@
+// ensemble.js
+// Suy luận stacking: XGBoost + Random Forest (ONNX) + SVM tuyến tính trên char n-gram (JS) -> meta Logistic Regression.
+// Dùng chung cho extension (offscreen.js) và kiểm thử Node.
+import { urlFeatures, canonicalUrl } from "./url_features.js";
+import { ngramProba } from "./ngram.js";
+
+const sigmoid = (z) => 1 / (1 + Math.exp(-z));
+
+export class PhishEnsemble {
+  constructor(ort, sessions, meta, ngramWeights) {
+    this.ort = ort;
+    this.sessions = sessions;       // {xgb, rf}
+    this.meta = meta;
+    this.ngramWeights = ngramWeights;
+  }
+
+  // readBytes(name) -> Promise<Uint8Array | ArrayBuffer>
+  static async load(ort, readBytes) {
+    const meta = JSON.parse(new TextDecoder().decode(await readBytes("meta.json")));
+    const sessions = {};
+    for (const name of meta.onnx_models) {
+      const bytes = new Uint8Array(await readBytes(`${name}.onnx`));
+      sessions[name] = await ort.InferenceSession.create(bytes, { executionProviders: ["wasm"] });
+    }
+    const raw = new Uint8Array(await readBytes(meta.ngram.weights_file));
+    const ngramWeights = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
+    return new PhishEnsemble(ort, sessions, meta, ngramWeights);
+  }
+
+  async _onnxProba(name, features) {
+    const s = this.sessions[name];
+    const input = new this.ort.Tensor("float32", Float32Array.from(features), [1, features.length]);
+    const out = await s.run({ [s.inputNames[0]]: input });
+    const t = out.probabilities ?? out[s.outputNames.find((n) => out[n].dims.length === 2 && out[n].dims[1] === 2)];
+    return Number(t.data[1]);
+  }
+
+  // Trả về {p, isPhishing, base:{xgb,rf,svm}}
+  async predict(url) {
+    const full = canonicalUrl(url);
+    const features = urlFeatures(full);
+    const base = {};
+    for (const name of this.meta.models) {
+      base[name] = name === "svm"
+        ? ngramProba(full, this.ngramWeights, this.meta.ngram)
+        : await this._onnxProba(name, features);
+    }
+    let z = this.meta.intercept;
+    this.meta.models.forEach((name, i) => { z += this.meta.coef[i] * base[name]; });
+    const p = sigmoid(z);
+    return { p, isPhishing: p >= this.meta["threshold_fpr_0.1pct"], base };
+  }
+}

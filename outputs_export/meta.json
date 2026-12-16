@@ -1,0 +1,35 @@
+{
+ "models": [
+  "xgb",
+  "rf",
+  "svm"
+ ],
+ "coef": [
+  7.002766848701616,
+  -3.0283388992976787,
+  5.488859941335427
+ ],
+ "intercept": -4.381820138073221,
+ "threshold_fpr_0.1pct": 0.9932406129829678,
+ "seed": 42,
+ "rf_params": {
+  "trees": 80,
+  "depth": 12,
+  "leaf": 20
+ },
+ "onnx_models": [
+  "xgb",
+  "rf"
+ ],
+ "ngram": {
+  "model": "svm",
+  "n_features": 65536,
+  "ngram_range": [
+   3,
+   5
+  ],
+  "bias": 2.1401247903839247,
+  "weights_file": "ngram_w.bin"
+ },
+ "note": "p = sigmoid(intercept + sum(coef_i * p_i)); phishing n\u1ebfu p >= threshold"
+}

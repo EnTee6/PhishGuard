@@ -1,0 +1,34 @@
+// node tests/test_onnx_web.mjs
+// Chạy hai mô hình ONNX qua WASM và SVM, đặc trưng, meta learner bằng JS,
+// so với xác suất kỳ vọng do Python/onnxruntime sinh ra trong feature_parity_cases.json.
+import fs from "fs";
+import * as ort from "../node_modules/onnxruntime-web/dist/ort.wasm.min.mjs";
+import { PhishEnsemble } from "../extension/ensemble.js";
+
+const dir = process.argv[2] || "outputs_export";
+ort.env.wasm.numThreads = 1;
+ort.env.wasm.wasmPaths = new URL("../node_modules/onnxruntime-web/dist/", import.meta.url).href;
+
+const t0 = performance.now();
+const ens = await PhishEnsemble.load(ort, async (n) => fs.readFileSync(`${dir}/${n}`));
+console.log(`Nạp mô hình: ${(performance.now() - t0).toFixed(0)} ms`);
+
+const casesPath = process.argv[3] || (process.argv[2] ? `${dir}/feature_parity_cases.json` : "tests/fixtures/feature_parity_cases.json");
+const cases = JSON.parse(fs.readFileSync(casesPath, "utf8"));
+const thr = ens.meta["threshold_fpr_0.1pct"];
+let maxDiff = 0, flips = 0;
+const lat = [];
+for (const c of cases) {
+  const t = performance.now();
+  const r = await ens.predict(c.url);
+  lat.push(performance.now() - t);
+  maxDiff = Math.max(maxDiff, Math.abs(r.p - c.p_stack));
+  if ((r.p >= thr) !== (c.p_stack >= thr)) flips++;
+}
+lat.sort((a, b) => a - b);
+const q = (x) => lat[Math.min(lat.length - 1, Math.floor(x * lat.length))].toFixed(2);
+console.log(`Số URL: ${cases.length}`);
+console.log(`Sai lệch xác suất stack lớn nhất (JS vs Python): ${maxDiff.toExponential(2)}`);
+console.log(`Số URL đổi quyết định tại ngưỡng: ${flips}`);
+console.log(`Độ trễ mỗi URL (ms): p50=${q(0.5)} p95=${q(0.95)} p99=${q(0.99)} (Node, 1 luồng)`);
+process.exit(maxDiff < 1e-4 && flips === 0 ? 0 : 1);
