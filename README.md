@@ -4,7 +4,18 @@ PhishGuard là tiện ích Manifest V3 thử nghiệm để chấm điểm URL v
 
 Service worker kiểm tra URL tab chính và chuyển hướng sang trang cảnh báo sau khi điều hướng được xác nhận. Trang đích có thể đã nhận yêu cầu trước khi trang cảnh báo xuất hiện.
 
-## Build và cài thử
+## Tải và cài PhishGuard v1.1.2
+
+1. [Tải trực tiếp phishguard-1.1.2.zip](https://github.com/EnTee6/PhishGuard/releases/download/v1.1.2/phishguard-1.1.2.zip) và giải nén vào một thư mục.
+2. Trên **Chrome**, mở `chrome://extensions`. Trên **Edge**, mở `edge://extensions`.
+3. Bật **Chế độ nhà phát triển** (**Developer mode**) rồi chọn **Tải tiện ích đã giải nén** (**Load unpacked**).
+4. Chọn thư mục đã giải nén chứa tệp `manifest.json`. Sau khi PhishGuard xuất hiện trong danh sách tiện ích, mở menu **Tiện ích** để sử dụng hoặc ghim biểu tượng lên thanh công cụ.
+
+Gói ZIP đã có mô hình và runtime để cài trực tiếp. Giữ thư mục đã giải nén tại vị trí đã chọn để trình duyệt có thể tiếp tục nạp tiện ích.
+
+Xem thêm hướng dẫn nạp tiện ích cục bộ của [Chrome](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) và [Edge](https://learn.microsoft.com/en-us/microsoft-edge/extensions-chromium/getting-started/extension-sideloading#locally-installing-and-running-an-extension).
+
+## Build từ mã nguồn
 
 Yêu cầu Node.js 24 và npm 11. Mô hình đã xuất được lưu trong `outputs_export/`.
 
