@@ -1,6 +1,12 @@
 # PhishGuard
 
 [![CI](https://github.com/EnTee6/PhishGuard/actions/workflows/ci.yml/badge.svg)](https://github.com/EnTee6/PhishGuard/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/EnTee6/PhishGuard)](https://github.com/EnTee6/PhishGuard/releases/latest)
+[![License](https://img.shields.io/github/license/EnTee6/PhishGuard)](LICENSE)
+![Manifest V3](https://img.shields.io/badge/Manifest-V3-4285F4?logo=googlechrome&logoColor=white)
+![ONNX Runtime Web](https://img.shields.io/badge/ONNX_Runtime-Web_WASM-005CED?logo=onnx&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.14-3776AB?logo=python&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-24-339933?logo=nodedotjs&logoColor=white)
 
 PhishGuard là tiện ích Manifest V3 thử nghiệm để chấm điểm URL và cảnh báo Phishing trên trình duyệt Chromium. XGBoost và Random Forest chạy qua ONNX Runtime Web. SVM tuyến tính xử lý char n-gram bằng JavaScript. Logistic Regression kết hợp ba đầu ra. Suy luận diễn ra trên thiết bị.
 
