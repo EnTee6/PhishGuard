@@ -1,5 +1,7 @@
 # PhishGuard
 
+[![CI](https://github.com/EnTee6/PhishGuard/actions/workflows/ci.yml/badge.svg)](https://github.com/EnTee6/PhishGuard/actions/workflows/ci.yml)
+
 PhishGuard là tiện ích Manifest V3 thử nghiệm để chấm điểm URL và cảnh báo Phishing trên trình duyệt Chromium. XGBoost và Random Forest chạy qua ONNX Runtime Web. SVM tuyến tính xử lý char n-gram bằng JavaScript. Logistic Regression kết hợp ba đầu ra. Suy luận diễn ra trên thiết bị.
 
 Service worker kiểm tra URL tab chính và chuyển hướng sang trang cảnh báo sau khi điều hướng được xác nhận. Trang đích có thể đã nhận yêu cầu trước khi trang cảnh báo xuất hiện.
