@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "PhishGuard - Ensemble Phishing Detector",
-  "version": "1.1.3",
-  "description": "Phát hiện URL phishing ngay trên máy bằng mô hình stacking (XGBoost + Random Forest + SVM) chạy qua ONNX Runtime Web. Không gửi URL ra ngoài.",
+  "name": "__MSG_extension_name__",
+  "version": "1.2.0",
+  "description": "__MSG_extension_description__",
+  "default_locale": "en",
   "minimum_chrome_version": "116",
   "permissions": ["webNavigation", "offscreen", "storage", "activeTab"],
   "icons": {

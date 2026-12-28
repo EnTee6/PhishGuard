@@ -37,7 +37,17 @@ jobs:
         run: npm test
 
       - name: Verify extension ZIP packaging
-        run: python3 package_extension.py
+        run: |
+          python3 package_extension.py
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          manifest = json.loads(Path("extension/manifest.json").read_text(encoding="utf-8"))
+          with ZipFile(Path("dist") / f"phishguard-{manifest['version']}.zip") as archive:
+              assert archive.read("LICENSE") == Path("LICENSE").read_bytes()
+          PY
 
   python-cache-tests:
     name: Python cache tests (Python 3.14)

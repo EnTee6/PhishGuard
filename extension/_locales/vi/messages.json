@@ -1,0 +1,191 @@
+{
+  "ui_language": {
+    "message": "vi"
+  },
+  "extension_name": {
+    "message": "PhishGuard – Kiểm tra URL phishing"
+  },
+  "extension_description": {
+    "message": "Chấm điểm URL và cảnh báo nguy cơ phishing ngay trên thiết bị. URL không được gửi ra ngoài."
+  },
+  "badge_off": {
+    "message": "TẮT"
+  },
+  "offscreen_justification": {
+    "message": "Chạy mô hình ONNX đã đóng gói bằng WebAssembly bên ngoài service worker của tiện ích."
+  },
+  "popup_toggle": {
+    "message": "Cảnh báo phishing tự động"
+  },
+  "popup_loading": {
+    "message": "Đang tải mô hình…"
+  },
+  "popup_protected": {
+    "message": "Đang bật cảnh báo tự động"
+  },
+  "popup_degraded": {
+    "message": "Không thể kiểm tra URL"
+  },
+  "popup_disabled": {
+    "message": "Đã tắt cảnh báo tự động"
+  },
+  "popup_retry": {
+    "message": "Tải lại mô hình"
+  },
+  "popup_checking": {
+    "message": "Đang kiểm tra"
+  },
+  "popup_reading": {
+    "message": "Đang đọc tab hiện tại…"
+  },
+  "popup_scoring": {
+    "message": "Đang chấm điểm URL…"
+  },
+  "popup_rescan": {
+    "message": "Quét lại"
+  },
+  "popup_scanning": {
+    "message": "Đang quét…"
+  },
+  "popup_scores": {
+    "message": "Điểm từng mô hình"
+  },
+  "popup_threshold": {
+    "message": "Ngưỡng cảnh báo"
+  },
+  "popup_revoke": {
+    "message": "Xóa ngoại lệ trong phiên"
+  },
+  "popup_revoke_error": {
+    "message": "Không thể xóa ngoại lệ trong phiên. Hãy thử lại."
+  },
+  "popup_privacy": {
+    "message": "Xử lý trên máy · Không gửi URL ra ngoài"
+  },
+  "popup_unsupported_host": {
+    "message": "Trang này không được hỗ trợ"
+  },
+  "popup_unsupported": {
+    "message": "Không hỗ trợ"
+  },
+  "popup_unsupported_verdict": {
+    "message": "Chỉ kiểm tra URL HTTP và HTTPS"
+  },
+  "popup_unsupported_help": {
+    "message": "Mở một trang web rồi bấm lại biểu tượng PhishGuard."
+  },
+  "popup_error": {
+    "message": "Lỗi"
+  },
+  "popup_scan_error": {
+    "message": "Không quét được"
+  },
+  "popup_scan_error_help": {
+    "message": "PhishGuard không thể chấm điểm URL này. Hãy thử lại."
+  },
+  "popup_exempt": {
+    "message": "Miễn kiểm tra"
+  },
+  "popup_local_page": {
+    "message": "Trang nội bộ"
+  },
+  "popup_local_help": {
+    "message": "PhishGuard bỏ qua localhost và các host nội bộ."
+  },
+  "popup_disabled_help": {
+    "message": "Bật cảnh báo tự động để kiểm tra mỗi lần điều hướng."
+  },
+  "risk_safe_label": {
+    "message": "Rủi ro thấp"
+  },
+  "risk_safe_verdict": {
+    "message": "Điểm rủi ro thấp"
+  },
+  "risk_safe_help": {
+    "message": "Luôn kiểm tra tên miền trước khi nhập mật khẩu hoặc thông tin tài chính."
+  },
+  "risk_caution_label": {
+    "message": "Cần lưu ý"
+  },
+  "risk_caution_verdict": {
+    "message": "Kiểm tra kỹ địa chỉ"
+  },
+  "risk_caution_help": {
+    "message": "Điểm rủi ro tăng. Hãy xác minh tên miền và nguồn liên kết."
+  },
+  "risk_suspect_label": {
+    "message": "Đáng ngờ"
+  },
+  "risk_suspect_verdict": {
+    "message": "Hạn chế nhập thông tin"
+  },
+  "risk_suspect_help": {
+    "message": "Điểm chưa đạt ngưỡng chuyển trang. Hãy mở trang chính thức từ nguồn tin cậy."
+  },
+  "risk_danger_label": {
+    "message": "Rủi ro cao"
+  },
+  "risk_danger_verdict": {
+    "message": "Không nhập thông tin"
+  },
+  "risk_danger_help": {
+    "message": "Điểm đạt ngưỡng cảnh báo. Trang có thể giả mạo một trang đáng tin cậy."
+  },
+  "warning_title": {
+    "message": "Cảnh báo phishing — PhishGuard"
+  },
+  "warning_badge": {
+    "message": "Cảnh báo phishing"
+  },
+  "warning_heading": {
+    "message": "Trang này có thể là phishing"
+  },
+  "warning_intro": {
+    "message": "URL này có thể giả mạo để đánh cắp thông tin đăng nhập hoặc thông tin tài chính."
+  },
+  "warning_target": {
+    "message": "URL bị cảnh báo"
+  },
+  "warning_domain": {
+    "message": "Tên miền"
+  },
+  "warning_score": {
+    "message": "Điểm rủi ro"
+  },
+  "warning_threshold": {
+    "message": "Ngưỡng cảnh báo của mô hình"
+  },
+  "warning_leave": {
+    "message": "Rời trang này"
+  },
+  "warning_continue_once": {
+    "message": "Tiếp tục một lần"
+  },
+  "warning_continue_session": {
+    "message": "Tiếp tục trong phiên"
+  },
+  "warning_session_scope": {
+    "message": "Bỏ qua cảnh báo cho đúng URL này trên mọi tab trong phiên duyệt web này"
+  },
+  "warning_copy": {
+    "message": "Sao chép URL"
+  },
+  "warning_copied": {
+    "message": "Đã sao chép"
+  },
+  "warning_copy_error": {
+    "message": "Không sao chép được URL"
+  },
+  "warning_invalid_url": {
+    "message": "URL không hợp lệ"
+  },
+  "warning_leave_error": {
+    "message": "Không thể rời trang tự động. Hãy đóng tab cảnh báo."
+  },
+  "warning_exception_error": {
+    "message": "Không thể cấp ngoại lệ cho URL này. Hãy thử lại."
+  },
+  "warning_note": {
+    "message": "Kiểm tra diễn ra trên thiết bị và kết quả có thể sai. Không nhập mật khẩu, mã OTP hoặc thông tin thẻ trên trang này."
+  }
+}

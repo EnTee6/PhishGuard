@@ -47,7 +47,7 @@ Các tỷ lệ trên được đo trên tập test có 45,70% URL Phishing. Các
 
 ## Tái lập và kiểm thử
 
-Hướng dẫn chạy lại từ hai nguồn dữ liệu thật nằm trong [README](../README.md). Lần chạy lại PhiUSIIL khớp các chỉ số trên cả ba seed của B_own và seed 42 của A_all trong sai số dấu phẩy động. Trên PhreshPhish, lần chạy lại giữ nguyên ngưỡng và cả 168.060 quyết định. Bộ kiểm tra chuyển đổi ONNX đạt 0 quyết định sai khác trên 2.000 mẫu.
+Hướng dẫn chạy lại từ hai nguồn dữ liệu thật nằm trong [README tiếng Việt](../README.vi.md#tái-lập-phần-huấn-luyện-python). Lần chạy lại PhiUSIIL khớp các chỉ số trên cả ba seed của B_own và seed 42 của A_all trong sai số dấu phẩy động. Trên PhreshPhish, lần chạy lại giữ nguyên ngưỡng và cả 168.060 quyết định. Bộ kiểm tra chuyển đổi ONNX đạt 0 quyết định sai khác trên 2.000 mẫu.
 
 Bộ kiểm tra công khai đạt 417/417 ca parity. Gói ZIP 1.1.3 sau giải nén vượt qua E2E trên Chrome 159 và Edge 159. Mỗi trình duyệt chạy 108 lượt đối chiếu điểm, không có quyết định thay đổi. Các ca kiểm thử dùng HTML cục bộ, gồm điểm 99% trên popup, dấu hỏi theo tab, rời trang cảnh báo, ngoại lệ một lần và cả phiên, thu hồi ngoại lệ, lỗi suy luận và tải lại mô hình. Hiệu quả phát hiện được đo riêng trên tập test có nhãn.
 

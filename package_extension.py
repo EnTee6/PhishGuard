@@ -14,6 +14,7 @@ def main():
         "model/rf.onnx", "model/xgb.onnx", "model/ngram_w.bin", "model/meta.json",
         "model/feature_spec.json", "ort/ort.wasm.min.mjs", "ort/ort-wasm-simd-threaded.mjs",
         "ort/ort-wasm-simd-threaded.wasm", "ort/LICENSE", "ort/ThirdPartyNotices.txt",
+        "_locales/en/messages.json", "_locales/vi/messages.json", "i18n.js",
     ]
     missing = [name for name in required if not (EXTENSION / name).is_file()]
     if missing:
@@ -21,10 +22,11 @@ def main():
 
     output = ROOT / "dist" / f"phishguard-{manifest['version']}.zip"
     output.parent.mkdir(exist_ok=True)
-    entries = (p for p in EXTENSION.rglob("*") if p.is_file())
+    entries = {p.relative_to(EXTENSION).as_posix(): p for p in EXTENSION.rglob("*") if p.is_file()}
+    entries["LICENSE"] = ROOT / "LICENSE"
     with ZipFile(output, "w", compression=ZIP_DEFLATED) as archive:
-        for file in sorted(entries):
-            entry = ZipInfo(file.relative_to(EXTENSION).as_posix())
+        for name, file in sorted(entries.items()):
+            entry = ZipInfo(name)
             entry.external_attr = 0o644 << 16
             archive.writestr(entry, file.read_bytes(), compress_type=ZIP_DEFLATED)
     print(output.relative_to(ROOT))

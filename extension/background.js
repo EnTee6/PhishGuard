@@ -18,7 +18,7 @@ async function ensureOffscreen() {
     creating = chrome.offscreen.createDocument({
       url: OFFSCREEN_URL,
       reasons: ["WORKERS"],
-      justification: "Chạy suy luận mô hình ONNX bằng WebAssembly; service worker không chạy được ONNX Runtime Web.",
+      justification: chrome.i18n.getMessage("offscreen_justification"),
     }).finally(() => { creating = null; });
   }
   await creating;
@@ -118,7 +118,7 @@ async function clearBadge(tabId) {
 
 async function updateBadge() {
   const enabled = await isEnabled();
-  const text = !enabled ? "OFF" : health === "degraded" ? "!" : health === "loading" ? "…" : "";
+  const text = !enabled ? chrome.i18n.getMessage("badge_off") : health === "degraded" ? "!" : health === "loading" ? "…" : "";
   await chrome.action.setBadgeText({ text });
   await chrome.action.setBadgeBackgroundColor({ color: text === "!" ? "#b91c1c" : text ? "#64748b" : "#c2410c" });
   if (!enabled || health === "degraded") {

@@ -1,0 +1,191 @@
+{
+  "ui_language": {
+    "message": "en"
+  },
+  "extension_name": {
+    "message": "PhishGuard – Phishing URL Checker"
+  },
+  "extension_description": {
+    "message": "Scores URLs on your device and warns about suspected phishing. URLs stay on your device."
+  },
+  "badge_off": {
+    "message": "OFF"
+  },
+  "offscreen_justification": {
+    "message": "Run the bundled ONNX models with WebAssembly outside the extension service worker."
+  },
+  "popup_toggle": {
+    "message": "Automatic phishing warnings"
+  },
+  "popup_loading": {
+    "message": "Loading model…"
+  },
+  "popup_protected": {
+    "message": "Automatic warnings on"
+  },
+  "popup_degraded": {
+    "message": "URL checks unavailable"
+  },
+  "popup_disabled": {
+    "message": "Automatic warnings off"
+  },
+  "popup_retry": {
+    "message": "Reload model"
+  },
+  "popup_checking": {
+    "message": "Checking"
+  },
+  "popup_reading": {
+    "message": "Reading the current tab…"
+  },
+  "popup_scoring": {
+    "message": "Scoring the URL…"
+  },
+  "popup_rescan": {
+    "message": "Scan again"
+  },
+  "popup_scanning": {
+    "message": "Scanning…"
+  },
+  "popup_scores": {
+    "message": "Individual model scores"
+  },
+  "popup_threshold": {
+    "message": "Warning threshold"
+  },
+  "popup_revoke": {
+    "message": "Clear session exceptions"
+  },
+  "popup_revoke_error": {
+    "message": "Could not clear session exceptions. Try again."
+  },
+  "popup_privacy": {
+    "message": "On-device checks · URLs stay on your device"
+  },
+  "popup_unsupported_host": {
+    "message": "This page is unsupported"
+  },
+  "popup_unsupported": {
+    "message": "Unsupported"
+  },
+  "popup_unsupported_verdict": {
+    "message": "Only HTTP and HTTPS URLs can be checked"
+  },
+  "popup_unsupported_help": {
+    "message": "Open a website, then click the PhishGuard icon again."
+  },
+  "popup_error": {
+    "message": "Error"
+  },
+  "popup_scan_error": {
+    "message": "Could not scan"
+  },
+  "popup_scan_error_help": {
+    "message": "PhishGuard could not score this URL. Try again."
+  },
+  "popup_exempt": {
+    "message": "Exempt"
+  },
+  "popup_local_page": {
+    "message": "Local page"
+  },
+  "popup_local_help": {
+    "message": "PhishGuard skips localhost and private hosts."
+  },
+  "popup_disabled_help": {
+    "message": "Turn on automatic warnings to check each navigation."
+  },
+  "risk_safe_label": {
+    "message": "Low risk"
+  },
+  "risk_safe_verdict": {
+    "message": "Low URL risk score"
+  },
+  "risk_safe_help": {
+    "message": "Check the domain before entering passwords or payment details."
+  },
+  "risk_caution_label": {
+    "message": "Use caution"
+  },
+  "risk_caution_verdict": {
+    "message": "Check the address"
+  },
+  "risk_caution_help": {
+    "message": "The URL has an elevated risk score. Verify the domain and where the link came from."
+  },
+  "risk_suspect_label": {
+    "message": "Suspicious"
+  },
+  "risk_suspect_verdict": {
+    "message": "Avoid entering sensitive information"
+  },
+  "risk_suspect_help": {
+    "message": "The score is below the warning threshold. Open the official site from a trusted source."
+  },
+  "risk_danger_label": {
+    "message": "High risk"
+  },
+  "risk_danger_verdict": {
+    "message": "Do not enter information"
+  },
+  "risk_danger_help": {
+    "message": "The URL meets the warning threshold. This page may be impersonating a trusted site."
+  },
+  "warning_title": {
+    "message": "Phishing warning — PhishGuard"
+  },
+  "warning_badge": {
+    "message": "Phishing warning"
+  },
+  "warning_heading": {
+    "message": "This page may be phishing"
+  },
+  "warning_intro": {
+    "message": "This URL may be impersonating a trusted site to steal sign-in or payment information."
+  },
+  "warning_target": {
+    "message": "Flagged URL"
+  },
+  "warning_domain": {
+    "message": "Domain"
+  },
+  "warning_score": {
+    "message": "Risk score"
+  },
+  "warning_threshold": {
+    "message": "Model warning threshold"
+  },
+  "warning_leave": {
+    "message": "Leave this page"
+  },
+  "warning_continue_once": {
+    "message": "Continue once"
+  },
+  "warning_continue_session": {
+    "message": "Continue for this session"
+  },
+  "warning_session_scope": {
+    "message": "Skip warnings for this exact URL across all tabs for the rest of this browser session"
+  },
+  "warning_copy": {
+    "message": "Copy URL"
+  },
+  "warning_copied": {
+    "message": "Copied"
+  },
+  "warning_copy_error": {
+    "message": "Could not copy URL"
+  },
+  "warning_invalid_url": {
+    "message": "Invalid URL"
+  },
+  "warning_leave_error": {
+    "message": "Could not leave automatically. Close this warning tab."
+  },
+  "warning_exception_error": {
+    "message": "Could not allow this URL. Try again."
+  },
+  "warning_note": {
+    "message": "This check runs on your device and can be wrong. Avoid entering passwords, verification codes, or card details on this page."
+  }
+}

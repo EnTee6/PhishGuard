@@ -1,18 +1,18 @@
-// URL đích chỉ được hiển thị bằng textContent và chỉ điều hướng khi là http(s).
+// Display the target as text and only continue to HTTP(S) URLs.
 const params = new URLSearchParams(location.search);
 const target = params.get("url") || "";
 const safe = /^https?:\/\//i.test(target);
 const p = Math.max(0, Math.min(1, Number(params.get("p")) || 0));
-const t = Number(params.get("t"));
+const warningThreshold = Number(params.get("t"));
 
 let host = "";
-try { host = new URL(target).hostname; } catch { /* URL lỗi */ }
+try { host = new URL(target).hostname; } catch { /* Invalid URL */ }
 
-document.getElementById("host").textContent = host || "URL không hợp lệ";
+document.getElementById("host").textContent = host || t("warning_invalid_url");
 document.getElementById("url").textContent = target;
-document.getElementById("prob").textContent = `${(p * 100).toFixed(3)}%`;
+document.getElementById("prob").textContent = formatPercent(p, 3);
 document.getElementById("bar").style.width = `${p * 100}%`;
-document.getElementById("threshold").textContent = t > 0 ? `${(t * 100).toFixed(3)}%` : "—";
+document.getElementById("threshold").textContent = warningThreshold > 0 ? formatPercent(warningThreshold, 3) : "—";
 
 function showError(message) {
   const error = document.getElementById("error");
@@ -34,11 +34,11 @@ leave.addEventListener("click", async () => {
   } catch {
     leave.disabled = false;
     go.disabled = false;
-    showError("Không thể rời trang tự động. Hãy đóng tab cảnh báo.");
+    showError(t("warning_leave_error"));
   }
 });
 session.addEventListener("change", () => {
-  go.textContent = session.checked ? "Tiếp tục trong phiên" : "Tiếp tục một lần";
+  go.textContent = session.checked ? t("warning_continue_session") : t("warning_continue_once");
 });
 go.addEventListener("click", async () => {
   if (!safe) return;
@@ -52,7 +52,7 @@ go.addEventListener("click", async () => {
   } catch {
     go.disabled = false;
     leave.disabled = false;
-    showError("Không thể cấp ngoại lệ cho URL này. Hãy thử lại.");
+    showError(t("warning_exception_error"));
   }
 });
 
@@ -60,9 +60,9 @@ document.getElementById("copy").addEventListener("click", async (e) => {
   const btn = e.currentTarget;
   try {
     await navigator.clipboard.writeText(target);
-    btn.textContent = "Đã sao chép";
-    setTimeout(() => { btn.textContent = "Sao chép URL"; }, 1500);
+    btn.textContent = t("warning_copied");
+    setTimeout(() => { btn.textContent = t("warning_copy"); }, 1500);
   } catch {
-    btn.textContent = "Không sao chép được";
+    btn.textContent = t("warning_copy_error");
   }
 });

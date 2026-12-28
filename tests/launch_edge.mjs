@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import puppeteer from "puppeteer-core";
 
-export async function launchEdge(extensionPath, browserPath) {
+export async function launchEdge(extensionPath, browserPath, locale) {
   const executable = process.env.PHISHGUARD_EDGE_DRIVER || "msedgedriver";
   const driver = spawn(executable, ["--port=0"], { windowsHide: true });
   const stopped = new Promise((resolve) => driver.once("close", resolve));
@@ -47,7 +47,7 @@ export async function launchEdge(extensionPath, browserPath) {
     endpoint = `http://127.0.0.1:${port}`;
     const edgeOptions = {
       args: ["--headless=new", "--no-first-run", "--disable-background-networking",
-        `--load-extension=${extensionPath}`],
+        `--load-extension=${extensionPath}`, `--lang=${locale}`],
       ...(browserPath ? { binary: browserPath } : {}),
     };
     const response = await fetch(`${endpoint}/session`, {

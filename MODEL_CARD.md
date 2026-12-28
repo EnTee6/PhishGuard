@@ -1,0 +1,33 @@
+# PhishGuard model card
+
+| Field | Detail |
+| --- | --- |
+| Shipped model | Stacked URL classifier packaged in `outputs_export/`. v1.2.0 uses the same model files and warning threshold as v1.1.3. |
+| Inputs | An HTTP(S) URL. The classifier derives 33 lexical URL features and hashed character 3–5 grams with 65,536 dimensions. It does not inspect page content. |
+| Architecture | XGBoost and Random Forest (ONNX), a linear SVM evaluated in JavaScript, and a logistic regression combiner. |
+| Intended use | On-device phishing triage and warnings for top-level browser navigation and manual URL checks. |
+| Training data | [PhreshPhish pinned revision](https://huggingface.co/datasets/phreshphish/phreshphish/tree/dd3e82ce0bc80d30715e8bde350895e780a5416c), CC BY 4.0. The separate [PhiUSIIL](https://archive.ics.uci.edu/dataset/967/phiusiil+phishing+url+dataset) benchmark evaluates training approaches. |
+| Reproduction | Seed 42. See [model metadata](outputs_export/meta.json), the [export script](export_onnx.py), and the [reproduction guide](README.vi.md#tái-lập-phần-huấn-luyện-python). |
+
+## Evaluation
+
+PhreshPhish was deduplicated by URL and split chronologically into 372,381 training URLs, 125,874 validation URLs, and 168,060 test URLs. Training used hostname groups for cross-validation. The same hostname can still occur in different chronological splits. The warning threshold `0.9932406129829678` was selected on validation data to target a 0.1% false-positive rate.
+
+| Metric | Test result |
+| --- | ---: |
+| ROC-AUC | 0.9754 |
+| Average precision | 0.9790 |
+| F1 at score threshold 0.5 | 0.9349 |
+| Recall at the warning threshold | 60.64% |
+| Precision at the warning threshold | 99.79% |
+| False-positive rate at the warning threshold | 0.1074% |
+| True positives / false positives / false negatives / true negatives | 46,569 / 98 / 30,231 / 91,162 |
+
+See [raw metrics](outputs_export/phresh_metrics.json) and the [technical report](docs/REPORT.md).
+
+## Limitations
+
+- The test set is 45.7% phishing. Precision will depend on how common phishing is in the traffic being scanned.
+- The score is useful for ranking and has not been validated as a calibrated probability for ordinary browsing.
+- New campaigns, changed URL patterns, and language or region differences can affect performance. No current real-world accuracy or per-language performance is claimed.
+- The classifier can miss phishing on familiar-looking URLs or flag benign pages. It cannot assess the page body or steps after navigation. The extension's warning follows navigation commit, so it does not prevent the initial request.

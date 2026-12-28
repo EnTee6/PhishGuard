@@ -10,6 +10,7 @@ function setup() {
   const frames = new Map(), pending = new Map(), updates = [];
   const event = { addListener() {} };
   const chrome = {
+    i18n: { getMessage: key => key },
     runtime: {
       id: 'test', getURL: p => `chrome-extension://test/${p}`,
       getContexts: async () => [{}],

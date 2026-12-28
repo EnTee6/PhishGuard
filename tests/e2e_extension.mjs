@@ -1,4 +1,4 @@
-// node tests/e2e_extension.mjs [chrome|edge] [thư mục extension]
+// node tests/e2e_extension.mjs [chrome|edge] [extension directory] [en|vi]
 // PHISHGUARD_BROWSER_PATH có thể trỏ tới Chrome hoặc Edge ở vị trí khác.
 // Nạp tiện ích vào trình duyệt thật; mọi yêu cầu HTTP(S) của tab dùng nội dung cục bộ.
 // Kết quả lưu riêng trong test-results/, không ghi đè số đo báo cáo cũ.
@@ -9,6 +9,16 @@ import { launchEdge } from "./launch_edge.mjs";
 
 const which = process.argv[2] || "chrome";
 if (!["chrome", "edge"].includes(which)) throw new Error("Browser phải là chrome hoặc edge");
+const locale = process.argv[4] || "en";
+const labels = {
+  en: { rescan: 'Scan again', toggle: 'Automatic phishing warnings', suspect: 'Suspicious',
+    score: '99.0%', warning: 'This page may be phishing', leave: 'Leave this page',
+    once: 'Continue once', session: 'Continue for this session', badgeOff: 'OFF' },
+  vi: { rescan: 'Quét lại', toggle: 'Cảnh báo phishing tự động', suspect: 'Đáng ngờ',
+    score: '99,0%', warning: 'Trang này có thể là phishing', leave: 'Rời trang này',
+    once: 'Tiếp tục một lần', session: 'Tiếp tục trong phiên', badgeOff: 'TẮT' },
+}[locale];
+if (!labels) throw new Error("Locale must be en or vi");
 const outDir = path.resolve("test-results", `e2e-${which}-${new Date().toISOString().replace(/[:.]/g, "-")}`);
 fs.mkdirSync(outDir, { recursive: true });
 const offlinePage = async (browser) => {
@@ -21,6 +31,32 @@ const offlinePage = async (browser) => {
 };
 const validPrediction = r => r?.ok === true && Number.isFinite(r.p) && r.p >= 0 && r.p <= 1
   && Number.isFinite(r.ms) && r.ms >= 0 && typeof r.isPhishing === "boolean";
+
+async function checkTextContrast(page, textSelector, backgroundSelector) {
+  const ratios = {};
+  try {
+    for (const scheme of ["light", "dark"]) {
+      await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: scheme }]);
+      ratios[scheme] = await page.evaluate((text, background) => {
+        function luminance(rgb) {
+          const channels = rgb.match(/\d+/g).map(value => Number(value) / 255);
+          if (channels.length !== 3) throw new Error(`Expected an opaque RGB color, got ${rgb}`);
+          const [r, g, b] = channels.map(channel =>
+            channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4);
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        }
+        const foreground = luminance(getComputedStyle(document.querySelector(text)).color);
+        const backdrop = luminance(getComputedStyle(document.querySelector(background)).backgroundColor);
+        return (Math.max(foreground, backdrop) + 0.05) / (Math.min(foreground, backdrop) + 0.05);
+      }, textSelector, backgroundSelector);
+      if (ratios[scheme] < 4.5) throw new Error(`Low contrast for ${textSelector} in ${scheme} mode: ${ratios[scheme]}`);
+    }
+    return ratios;
+  } finally {
+    await page.emulateMediaFeatures([]);
+  }
+}
+
 const windowsExe = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
 const exe = process.env.PHISHGUARD_BROWSER_PATH || (process.platform === "win32" ? windowsExe : undefined);
 if (which === "chrome" && !exe) throw new Error("Đặt PHISHGUARD_BROWSER_PATH tới tệp thực thi Chrome.");
@@ -40,14 +76,15 @@ const phish = cases.filter((c) => c.p_stack > threshold + 1e-4 && isRemoteCase(c
 const legit = cases.filter((c) => c.p_stack < 0.01 && isRemoteCase(c.url)).slice(0, 5);
 if (phish.length < 3 || legit.length < 3) throw new Error("Không đủ ca kiểm thử trong feature_parity_cases.json");
 
-const edge = which === "edge" ? await launchEdge(extPath, process.env.PHISHGUARD_BROWSER_PATH) : null;
+const edge = which === "edge" ? await launchEdge(extPath, process.env.PHISHGUARD_BROWSER_PATH, locale) : null;
 const browser = edge?.browser ?? await puppeteer.launch({
   executablePath: exe, headless: true, pipe: true, enableExtensions: true,
-  args: ["--no-first-run", "--no-default-browser-check", "--disable-background-networking"],
+  args: ["--no-first-run", "--no-default-browser-check", "--disable-background-networking", `--lang=${locale}`],
 });
 let fail = 0;
 const report = {
   browser: await browser.version(),
+  locale,
   extension_version: null,
   extension_path: extPath,
   network: "Tab HTTP(S) requests intercepted and served local HTML",
@@ -94,11 +131,14 @@ try {
   await popup.waitForSelector("#status", { timeout: 5000 });
   report.popup_ui = await popup.evaluate(() => ({
     title: document.querySelector("h1")?.textContent || "",
-    toggle: Boolean(document.querySelector("#enabled")),
-    rescan: Boolean(document.querySelector("#rescan")),
+    lang: document.documentElement.lang,
+    toggle: document.querySelector("#enabled")?.getAttribute("aria-label"),
+    rescan: document.querySelector("#rescan")?.textContent,
     verdict: document.querySelector("#verdict")?.textContent || "",
   }));
-  if (!report.popup_ui.title || !report.popup_ui.toggle || !report.popup_ui.rescan) fail++;
+  if (!report.popup_ui.title || report.popup_ui.lang !== locale
+      || report.popup_ui.toggle !== labels.toggle || report.popup_ui.rescan !== labels.rescan) fail++;
+  report.popup_contrast = await checkTextContrast(popup, '#pill.muted', '#pill.muted');
   await popup.click(".switch");
   await new Promise((r) => setTimeout(r, 300));
   const off = await sw.evaluate(async () => ({
@@ -109,7 +149,7 @@ try {
   await popup.click(".switch");
   await new Promise((r) => setTimeout(r, 300));
   const on = await sw.evaluate(async () => (await chrome.storage.local.get("enabled")).enabled);
-  report.popup_toggle = off.enabled === false && off.badge === "OFF" && on === true;
+  report.popup_toggle = off.enabled === false && off.badge === labels.badgeOff && on === true;
   console.log(report.popup_toggle ? "POPUP UI ✔" : "POPUP UI ✘", JSON.stringify(report.popup_ui));
   if (!report.popup_toggle) fail++;
   await popup.close();
@@ -242,9 +282,11 @@ try {
   await riskPage.goto(popupUrl);
   await riskPage.waitForSelector('#pill.suspect', { timeout: 5000 });
   report.risk_popup = await riskPage.evaluate(() => {
-    return { kind: document.getElementById('pill').className, score: document.getElementById('score').textContent };
+    const pill = document.getElementById('pill');
+    return { kind: pill.className, label: pill.textContent, score: document.getElementById('score').textContent };
   });
-  if (report.risk_popup.kind !== 'pill suspect' || report.risk_popup.score !== '99.0%' || await badge() !== '') fail++;
+  if (report.risk_popup.kind !== 'pill suspect' || report.risk_popup.label !== labels.suspect
+      || report.risk_popup.score !== labels.score || await badge() !== '') fail++;
   await new Promise(resolve => setTimeout(resolve, 300));
   await (await riskPage.$('main')).screenshot({ path: path.join(outDir, 'popup_suspect.png') });
   await riskPage.close();
@@ -282,6 +324,10 @@ try {
   const warning = await page.evaluate(() => ({
     url: document.getElementById("url")?.textContent,
     prob: document.getElementById("prob")?.textContent,
+    lang: document.documentElement.lang,
+    heading: document.querySelector("h1")?.textContent,
+    leave: document.getElementById("back")?.textContent,
+    once: document.getElementById("go")?.textContent,
   }));
   const inspectedUrl = new URL(page.url()).searchParams.get('url');
   const original = new URL(phish[0].url), inspected = inspectedUrl && new URL(inspectedUrl);
@@ -290,11 +336,13 @@ try {
       || (original.protocol === 'http:' && inspected.protocol === 'https:'));
   report.warning_page = sameTarget && warning.url === inspectedUrl ? warning : null;
   console.log("Trang cảnh báo:", JSON.stringify(warning));
-  if (!report.warning_page) fail++;
+  if (!report.warning_page || warning.lang !== locale || warning.heading !== labels.warning
+      || warning.leave !== labels.leave || warning.once !== labels.once) fail++;
+  report.warning_contrast = await checkTextContrast(page, '.target .label', '.target');
   await page.screenshot({ path: path.join(outDir, "warning_page.png"), fullPage: true });
 
   await page.click("#go");
-  await new Promise((r) => setTimeout(r, 500));
+  await page.waitForFunction(url => location.href === url, { timeout: 5000 }, inspectedUrl);
   report.allow_once = page.url() === inspectedUrl &&
     !(await sw.evaluate(async () => (await chrome.storage.session.get('allow')).allow));
   if (!report.allow_once) fail++;
@@ -318,6 +366,7 @@ try {
   await other.close();
   await page.bringToFront();
   await page.click('#session');
+  if (await page.$eval('#go', button => button.textContent) !== labels.session) fail++;
   await page.click('#go');
   await new Promise(resolve => setTimeout(resolve, 500));
   const allow = await sw.evaluate(async () => (await chrome.storage.session.get("allow")).allow || {});

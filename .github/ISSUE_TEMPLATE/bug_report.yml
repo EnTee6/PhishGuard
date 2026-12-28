@@ -1,0 +1,28 @@
+name: Bug report
+description: Report a reproducible extension, documentation, or build problem.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English and Vietnamese are welcome. Remove personal data and live phishing links.
+        For vulnerabilities, see [SECURITY.md](https://github.com/EnTee6/PhishGuard/blob/main/SECURITY.md).
+  - type: input
+    id: environment
+    attributes:
+      label: Extension version, browser version, and OS
+      placeholder: PhishGuard 1.2.0, Chrome 159, Windows 11
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Include the browser display language for UI issues.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true

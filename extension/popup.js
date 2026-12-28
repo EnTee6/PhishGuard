@@ -1,6 +1,5 @@
-// popup.js - trạng thái bảo vệ, quét tab hiện tại và bật/tắt tự động cảnh báo.
+// Protection status, current-tab checks, and automatic warning settings.
 const $ = (id) => document.getElementById(id);
-const pct = (v) => `${(Number(v) * 100).toFixed(1)}%`;
 
 let currentUrl = "";
 let scanning = false;
@@ -25,10 +24,11 @@ function setScore(text, kind) {
 
 function formatRiskScore(p, threshold) {
   const nearWarning = Math.abs(p - threshold) < 0.001;
-  const rounded = (p * 100).toFixed(nearWarning ? 3 : 1);
-  const boundary = [0.5, 0.9, threshold].find(limit =>
-    p < limit && Number(rounded) >= Number((limit * 100).toFixed(nearWarning ? 3 : 1)));
-  return `${boundary === undefined ? "" : "< "}${rounded}%`;
+  const digits = nearWarning ? 3 : 1;
+  const rounded = (p * 100).toFixed(digits);
+  const roundsToBoundary = [0.5, 0.9, threshold].some(limit =>
+    p < limit && Number(rounded) >= Number((limit * 100).toFixed(digits)));
+  return `${roundsToBoundary ? "< " : ""}${formatPercent(Number(rounded) / 100, digits)}`;
 }
 
 function setBar(p, kind) {
@@ -45,64 +45,64 @@ function clearBase() {
 function setBase(base, threshold) {
   for (const id of ["xgb", "rf", "svm"]) {
     const v = base?.[id];
-    $(id).textContent = v == null ? "--" : pct(v);
+    $(id).textContent = v == null ? "--" : formatPercent(v, 1);
   }
-  $("threshold").textContent = threshold == null ? "--" : `${(threshold * 100).toFixed(3)}%`;
+  $("threshold").textContent = threshold == null ? "--" : formatPercent(threshold, 3);
 }
 
 function showUnsupported() {
-  $("host").textContent = "Trang này không được hỗ trợ";
+  $("host").textContent = t("popup_unsupported_host");
   $("host").classList.add("placeholder");
   $("host").title = currentUrl;
-  setPill("Không hỗ trợ", "muted");
-  setVerdict("Chỉ kiểm tra URL http(s)", "muted");
+  setPill(t("popup_unsupported"), "muted");
+  setVerdict(t("popup_unsupported_verdict"), "muted");
   setScore("--", "muted");
   setBar(0, "muted");
   clearBase();
   $("latency").textContent = "";
-  $("message").textContent = "Mở một trang web thông thường rồi bấm lại biểu tượng PhishGuard.";
+  $("message").textContent = t("popup_unsupported_help");
 }
 
-function showError(error) {
-  setPill("Lỗi", "muted");
-  setVerdict("Không quét được", "muted");
+function showError() {
+  setPill(t("popup_error"), "muted");
+  setVerdict(t("popup_scan_error"), "muted");
   setScore("--", "muted");
   setBar(0, "muted");
   $("latency").textContent = "";
   clearBase();
-  $("message").textContent = `Không thể chấm điểm URL: ${error || "lỗi không xác định"}`;
+  $("message").textContent = t("popup_scan_error_help");
 }
 
 const levels = {
-  safe: ["Rủi ro thấp", "Điểm rủi ro thấp", "Luôn kiểm tra tên miền trước khi nhập mật khẩu hoặc thông tin tài chính."],
-  caution: ["Cần lưu ý", "Kiểm tra kỹ địa chỉ", "Điểm rủi ro tăng. Hãy xác minh tên miền và nguồn liên kết."],
-  suspect: ["Đáng ngờ", "Hạn chế nhập thông tin", "Điểm rủi ro cao dù chưa đạt ngưỡng chuyển trang. Hãy mở trang chính thức từ nguồn tin cậy."],
-  danger: ["Rủi ro cao", "Không nhập thông tin", "Điểm đạt ngưỡng cảnh báo. Trang có thể giả mạo để đánh cắp thông tin."],
+  safe: [t("risk_safe_label"), t("risk_safe_verdict"), t("risk_safe_help")],
+  caution: [t("risk_caution_label"), t("risk_caution_verdict"), t("risk_caution_help")],
+  suspect: [t("risk_suspect_label"), t("risk_suspect_verdict"), t("risk_suspect_help")],
+  danger: [t("risk_danger_label"), t("risk_danger_verdict"), t("risk_danger_help")],
 };
 
 async function scan() {
   if (scanning || !/^https?:/i.test(currentUrl)) return;
   scanning = true;
   $("rescan").disabled = true;
-  $("rescan").textContent = "Đang quét…";
-  setPill("Đang kiểm tra", "muted");
-  $("message").textContent = "Đang chấm điểm URL...";
+  $("rescan").textContent = t("popup_scanning");
+  setPill(t("popup_checking"), "muted");
+  $("message").textContent = t("popup_scoring");
 
   try {
     const r = await chrome.runtime.sendMessage({ type: "scan", url: currentUrl });
     if (!r?.ok) {
       if (r?.error === "unsupported") showUnsupported();
-      else showError(r?.error);
+      else showError();
       return;
     }
     if (r.local) {
-      setPill("Miễn kiểm tra", "muted");
-      setVerdict("Trang nội bộ", "muted");
+      setPill(t("popup_exempt"), "muted");
+      setVerdict(t("popup_local_page"), "muted");
       setScore("—", "muted");
       setBar(0, "muted");
       clearBase();
       $("latency").textContent = "";
-      $("message").textContent = "Host nội bộ (localhost/private) không bị cảnh báo.";
+      $("message").textContent = t("popup_local_help");
       return;
     }
 
@@ -114,14 +114,14 @@ async function scan() {
     setScore(formatRiskScore(p, r.threshold), kind);
     setBar(p, kind);
     setBase(r.base, r.threshold);
-    $("latency").textContent = Number.isFinite(r.ms) ? `${r.ms.toFixed(1)} ms` : "";
+    $("latency").textContent = Number.isFinite(r.ms) ? `${formatNumber(r.ms, 1)} ms` : "";
     $("message").textContent = message;
-  } catch (e) {
-    showError(String(e));
+  } catch {
+    showError();
   } finally {
     scanning = false;
     $("rescan").disabled = false;
-    $("rescan").textContent = "Quét lại";
+    $("rescan").textContent = t("popup_rescan");
   }
 }
 
@@ -129,7 +129,7 @@ async function refreshStatus() {
   const { health = "loading", allow = {} } = await chrome.storage.session.get(["health", "allow"]);
   const state = $("enabled").checked ? health : "disabled";
   $("health").textContent = {
-    loading: "Đang tải mô hình…", protected: "Đang bảo vệ", degraded: "Không thể kiểm tra URL", disabled: "Đã tắt cảnh báo tự động",
+    loading: t("popup_loading"), protected: t("popup_protected"), degraded: t("popup_degraded"), disabled: t("popup_disabled"),
   }[state];
   $("health").className = state;
   $("retry").hidden = health !== "degraded";
@@ -147,10 +147,10 @@ async function init() {
     $("revoke").disabled = true;
     try {
       const result = await chrome.runtime.sendMessage({ type: "revoke-session" });
-      if (!result?.ok) throw new Error(result?.error || "Could not revoke session exceptions");
+      if (!result?.ok) throw new Error("Could not revoke session exceptions");
       await refreshStatus();
-    } catch (error) {
-      $("message").textContent = `Không thể xóa ngoại lệ: ${error}`;
+    } catch {
+      $("message").textContent = t("popup_revoke_error");
     } finally {
       $("revoke").disabled = false;
     }
@@ -160,9 +160,9 @@ async function init() {
     try {
       const result = await chrome.runtime.sendMessage({ type: "retry-model" });
       if (result?.ok) await scan();
-      else showError(result?.error);
-    } catch (error) {
-      showError(String(error));
+      else showError();
+    } catch {
+      showError();
     } finally {
       $("retry").disabled = false;
       await refreshStatus();
@@ -174,7 +174,7 @@ async function init() {
     if ($("enabled").checked) {
       await scan();
     } else {
-      $("message").textContent = "Tự động cảnh báo đã tắt. Bật lại để kiểm tra mỗi lần điều hướng.";
+      $("message").textContent = t("popup_disabled_help");
     }
   });
   $("rescan").addEventListener("click", scan);
