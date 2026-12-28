@@ -2,6 +2,7 @@
 // Chạy hai mô hình ONNX qua WASM và SVM, đặc trưng, meta learner bằng JS,
 // so với xác suất kỳ vọng do Python/onnxruntime sinh ra trong feature_parity_cases.json.
 import fs from "fs";
+import assert from "node:assert/strict";
 import * as ort from "../node_modules/onnxruntime-web/dist/ort.wasm.min.mjs";
 import { PhishEnsemble } from "../extension/ensemble.js";
 
@@ -12,6 +13,16 @@ ort.env.wasm.wasmPaths = new URL("../node_modules/onnxruntime-web/dist/", import
 const t0 = performance.now();
 const ens = await PhishEnsemble.load(ort, async (n) => fs.readFileSync(`${dir}/${n}`));
 console.log(`Nạp mô hình: ${(performance.now() - t0).toFixed(0)} ms`);
+
+for (const failure of ["missing", "corrupt"]) {
+  await assert.rejects(PhishEnsemble.load(ort, async name => {
+    if (name === "xgb.onnx") {
+      if (failure === "missing") throw new Error("Missing xgb.onnx");
+      return new Uint8Array([0xff, 0xff]);
+    }
+    return fs.readFileSync(`${dir}/${name}`);
+  }), failure === "missing" ? /Missing xgb.onnx/ : /model|protobuf|parse|session/i);
+}
 
 const casesPath = process.argv[3] || (process.argv[2] ? `${dir}/feature_parity_cases.json` : "tests/fixtures/feature_parity_cases.json");
 const cases = JSON.parse(fs.readFileSync(casesPath, "utf8"));

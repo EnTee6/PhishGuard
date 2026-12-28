@@ -224,7 +224,57 @@ try {
     await racePage.close();
   }
 
-  // trang cảnh báo + nút "Vẫn tiếp tục" (allow-once)
+  // The popup is opened as a tab in E2E. Supply the active URL, keeping real inference.
+  const popupUrl = `chrome-extension://${id}/popup.html`;
+  const warningUrl = `chrome-extension://${id}/warning.html`;
+  const suspect = cases.find(c => c.url.startsWith('https:') && c.p_stack >= .9895 && c.p_stack < .9905);
+  const riskPage = await offlinePage(browser);
+  await riskPage.goto(suspect.url);
+  const tabId = await sw.evaluate(async () => (await chrome.tabs.query({ active: true, currentWindow: true }))[0].id);
+  const badge = () => sw.evaluate(id => chrome.action.getBadgeText({ tabId: id }), tabId);
+  for (let i = 0; i < 50 && await badge() !== '?'; i++) await new Promise(resolve => setTimeout(resolve, 50));
+  report.suspect_badge = (await badge()) === '?' && riskPage.url() === suspect.url;
+  if (!report.suspect_badge) fail++;
+  await riskPage.setViewport({ width: 344, height: 420 });
+  await riskPage.evaluateOnNewDocument(url => {
+    chrome.tabs.query = async () => [{ url }];
+  }, suspect.url);
+  await riskPage.goto(popupUrl);
+  await riskPage.waitForSelector('#pill.suspect', { timeout: 5000 });
+  report.risk_popup = await riskPage.evaluate(() => {
+    return { kind: document.getElementById('pill').className, score: document.getElementById('score').textContent };
+  });
+  if (report.risk_popup.kind !== 'pill suspect' || report.risk_popup.score !== '99.0%' || await badge() !== '') fail++;
+  await new Promise(resolve => setTimeout(resolve, 300));
+  await (await riskPage.$('main')).screenshot({ path: path.join(outDir, 'popup_suspect.png') });
+  await riskPage.close();
+
+  // Make the warning the only tab. Leaving must replace it without inheriting its history.
+  const exitPage = await offlinePage(browser);
+  for (const oldPage of await browser.pages()) {
+    if (oldPage !== exitPage) await oldPage.close();
+  }
+  await exitPage.goto(legit[0].url);
+  await exitPage.goto(raceUrl, { waitUntil: 'domcontentloaded' });
+  await exitPage.waitForSelector('#back', { timeout: 5000 });
+  const afterExit = [];
+  exitPage.on('framenavigated', frame => {
+    if (frame === exitPage.mainFrame()) afterExit.push(frame.url());
+  });
+  const closed = new Promise(resolve => exitPage.once('close', resolve));
+  const replacement = browser.waitForTarget(target => target.type() === 'page'
+    && target !== exitPage.target() && target.url() === 'about:blank', { timeout: 5000 });
+  await exitPage.click('#back');
+  const replacementPage = await (await replacement).page();
+  await replacementPage.waitForFunction(() => document.readyState === 'complete', { timeout: 5000 });
+  const exitHistory = await (await replacementPage.createCDPSession()).send('Page.getNavigationHistory');
+  await Promise.race([closed, new Promise(resolve => setTimeout(resolve, 5000))]);
+  report.safe_exit = exitPage.isClosed() && exitHistory.entries.length === 1
+    && exitHistory.entries[0].url === 'about:blank' && !afterExit.some(url => /^https?:/.test(url));
+  console.log('Safe exit', report.safe_exit, 'Risk UI', report.risk_popup, 'Badge', report.suspect_badge);
+  if (!report.safe_exit) fail++;
+
+  // Verify one-time and explicit session exceptions independently.
   const page = await offlinePage(browser);
   await page.setViewport({ width: 1280, height: 800 });
   await page.goto(phish[0].url, { waitUntil: "domcontentloaded", timeout: 15000 }).catch(() => {});
@@ -243,18 +293,105 @@ try {
   if (!report.warning_page) fail++;
   await page.screenshot({ path: path.join(outDir, "warning_page.png"), fullPage: true });
 
-  await page.click("#go").catch(() => {});
+  await page.click("#go");
   await new Promise((r) => setTimeout(r, 500));
-  const allow = await sw.evaluate(async () => (await chrome.storage.session.get("allow")).allow || {});
-  report.allow_once = Boolean(allow[inspectedUrl]);
+  report.allow_once = page.url() === inspectedUrl &&
+    !(await sw.evaluate(async () => (await chrome.storage.session.get('allow')).allow));
   if (!report.allow_once) fail++;
+  const other = await offlinePage(browser);
+  await other.goto(inspectedUrl, { waitUntil: 'domcontentloaded' });
+  await other.waitForSelector('#go', { timeout: 5000 });
+  if (!other.url().startsWith(warningUrl)) fail++;
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#go', { timeout: 5000 });
+  if (!page.url().startsWith(warningUrl)) fail++;
+  await other.goto(raceUrl, { waitUntil: 'domcontentloaded' });
+  await other.waitForSelector('#go', { timeout: 5000 });
+  const grants = await Promise.all([page, other].map(warningPage => warningPage.evaluate(() =>
+    chrome.runtime.sendMessage({ type: 'allow-session', url: document.getElementById('url').textContent }))));
+  report.concurrent_grants = grants.every(grant => grant?.ok) && await sw.evaluate(async (first, second) => {
+    const { allow = {} } = await chrome.storage.session.get('allow');
+    return Object.keys(allow).length === 2 && Boolean(allow[first]) && Boolean(allow[second]);
+  }, inspectedUrl, new URL(other.url()).searchParams.get('url'));
+  const revoked = await other.evaluate(() => chrome.runtime.sendMessage({ type: 'revoke-session' }));
+  if (!report.concurrent_grants || !revoked?.ok) fail++;
+  await other.close();
+  await page.bringToFront();
+  await page.click('#session');
+  await page.click('#go');
+  await new Promise(resolve => setTimeout(resolve, 500));
+  const allow = await sw.evaluate(async () => (await chrome.storage.session.get("allow")).allow || {});
+  report.allow_session = Boolean(allow[inspectedUrl]) && page.url() === inspectedUrl;
+  if (!report.allow_session) fail++;
   const page2 = await offlinePage(browser);
   await page2.goto(inspectedUrl, { waitUntil: "domcontentloaded", timeout: 15000 }).catch(() => {});
   await new Promise((r) => setTimeout(r, 500));
   const blockedAgain = page2.url().startsWith(`chrome-extension://${id}/warning.html`);
-  console.log(report.allow_once && !blockedAgain ? "ALLOW-ONCE ✔" : "ALLOW-ONCE ✘");
-  if (blockedAgain) fail++;
+  console.log('Once', report.allow_once, 'Session', report.allow_session, 'Blocked again', blockedAgain);
+  if (blockedAgain || page2.url() !== inspectedUrl) fail++;
+  // Visibility checks use requestAnimationFrame, which pauses in background tabs.
+  await page.bringToFront();
+  await page.goto(popupUrl, { waitUntil: 'domcontentloaded', timeout: 5000 });
+  await page.waitForSelector('#revoke', { visible: true, timeout: 5000 });
+  await page.click('#revoke');
+  await page.waitForSelector('#revoke', { hidden: true, timeout: 5000 });
+  await page2.bringToFront();
+  await page2.reload({ waitUntil: 'domcontentloaded' });
+  await page2.waitForSelector('#go', { timeout: 5000 });
+  report.revoked = page2.url().startsWith(warningUrl);
+  console.log('Revoked', report.revoked);
+  if (!report.revoked) fail++;
   await page2.close();
+  await page.bringToFront();
+
+  // Hold a real success while a later request fails, then exercise manual reload.
+  await sw.evaluate(heldUrl => {
+    globalThis.originalSend = chrome.runtime.sendMessage.bind(chrome.runtime);
+    globalThis.failedCalls = 0;
+    globalThis.releaseOld = null;
+    chrome.runtime.sendMessage = async msg => {
+      if (msg.target !== 'offscreen') return globalThis.originalSend(msg);
+      if (msg.url === heldUrl) {
+        const result = await globalThis.originalSend(msg);
+        await new Promise(resolve => { globalThis.releaseOld = resolve; });
+        return result;
+      }
+      globalThis.failedCalls++;
+      return { ok: false, error: 'Missing test model' };
+    };
+  }, legit[1].url);
+  const oldResult = page.evaluate(url => chrome.runtime.sendMessage({ type: 'scan', url }), legit[1].url);
+  try {
+    for (let i = 0; i < 100 && !await sw.evaluate(() => Boolean(globalThis.releaseOld)); i++) {
+      await new Promise(resolve => setTimeout(resolve, 25));
+    }
+    if (!await sw.evaluate(() => Boolean(globalThis.releaseOld))) throw new Error('Could not hold the old prediction');
+    await page.evaluate(async url => {
+      currentUrl = url;
+      await scan();
+    }, legit[0].url);
+    await page.waitForSelector('#retry', { visible: true, timeout: 5000 });
+    report.degraded = await sw.evaluate(async () =>
+      globalThis.failedCalls === 2 && await chrome.action.getBadgeText({}) === '!');
+    if (!report.degraded) fail++;
+    await sw.evaluate(() => globalThis.releaseOld());
+    report.stale_health_ignored = (await oldResult)?.ok === false && await sw.evaluate(async () =>
+      (await chrome.storage.session.get('health')).health === 'degraded' && await chrome.action.getBadgeText({}) === '!');
+    if (!report.stale_health_ignored) fail++;
+    console.log('Degraded', report.degraded, 'Ignored stale result', report.stale_health_ignored);
+  } finally {
+    await sw.evaluate(() => {
+      globalThis.releaseOld?.();
+      chrome.runtime.sendMessage = globalThis.originalSend;
+    });
+    await oldResult;
+  }
+  await page.click('#retry');
+  await page.waitForSelector('#pill.safe', { timeout: 15000 });
+  report.recovered = await sw.evaluate(async () =>
+    (await chrome.storage.session.get('health')).health === 'protected' && await chrome.action.getBadgeText({}) === '');
+  if (!report.recovered) fail++;
+  console.log('Recovered', report.recovered);
   await page.close();
 } finally {
   if (edge) await edge.close();

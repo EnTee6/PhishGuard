@@ -10,19 +10,50 @@ try { host = new URL(target).hostname; } catch { /* URL lỗi */ }
 
 document.getElementById("host").textContent = host || "URL không hợp lệ";
 document.getElementById("url").textContent = target;
-document.getElementById("prob").textContent = `${(p * 100).toFixed(1)}%`;
+document.getElementById("prob").textContent = `${(p * 100).toFixed(3)}%`;
 document.getElementById("bar").style.width = `${p * 100}%`;
-document.getElementById("threshold").textContent = t > 0 ? `${(t * 100).toFixed(2)}%` : "—";
+document.getElementById("threshold").textContent = t > 0 ? `${(t * 100).toFixed(3)}%` : "—";
 
-document.getElementById("back").addEventListener("click", () => {
-  if (history.length > 1) history.back();
-  else chrome.tabs.update({ url: "chrome://newtab" }).catch(() => {});
+function showError(message) {
+  const error = document.getElementById("error");
+  error.textContent = message;
+  error.hidden = false;
+}
+
+const leave = document.getElementById("back");
+const session = document.getElementById("session");
+const go = document.getElementById("go");
+leave.addEventListener("click", async () => {
+  leave.disabled = true;
+  go.disabled = true;
+  try {
+    const { id, windowId, index } = await chrome.tabs.getCurrent();
+    // Create the replacement first so the window stays open when this is its only tab.
+    await chrome.tabs.create({ windowId, index: index + 1, url: "about:blank" });
+    await chrome.tabs.remove(id);
+  } catch {
+    leave.disabled = false;
+    go.disabled = false;
+    showError("Không thể rời trang tự động. Hãy đóng tab cảnh báo.");
+  }
 });
-
-document.getElementById("go").addEventListener("click", async () => {
+session.addEventListener("change", () => {
+  go.textContent = session.checked ? "Tiếp tục trong phiên" : "Tiếp tục một lần";
+});
+go.addEventListener("click", async () => {
   if (!safe) return;
-  await chrome.runtime.sendMessage({ type: "allow-once", url: target });
-  location.href = target;
+  go.disabled = true;
+  leave.disabled = true;
+  try {
+    const type = session.checked ? "allow-session" : "allow-once";
+    const result = await chrome.runtime.sendMessage({ type, url: target });
+    if (!result?.ok) throw new Error("Permission denied");
+    location.replace(target);
+  } catch {
+    go.disabled = false;
+    leave.disabled = false;
+    showError("Không thể cấp ngoại lệ cho URL này. Hãy thử lại.");
+  }
 });
 
 document.getElementById("copy").addEventListener("click", async (e) => {

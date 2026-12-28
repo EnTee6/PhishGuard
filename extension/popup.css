@@ -8,6 +8,10 @@
   --red-soft: #fef2f2;
   --green: #15803d;
   --green-soft: #f0fdf4;
+  --caution: #854d0e;
+  --caution-soft: #fef9c3;
+  --suspect: #c2410c;
+  --suspect-soft: #ffedd5;
   --shadow: 0 8px 24px rgba(15, 23, 42, .08);
 }
 
@@ -20,6 +24,11 @@
     --line: #243044;
     --red-soft: #2a1215;
     --green-soft: #0f2418;
+    --green: #4ade80;
+    --caution: #fde047;
+    --caution-soft: #422f08;
+    --suspect: #fdba74;
+    --suspect-soft: #431f0c;
     --shadow: 0 8px 24px rgba(0, 0, 0, .35);
   }
 }
@@ -98,6 +107,15 @@ body {
 .pill.muted { background: var(--line); color: var(--muted); }
 .pill.danger { background: var(--red-soft); color: var(--red); }
 .pill.safe { background: var(--green-soft); color: var(--green); }
+.pill.caution { background: var(--caution-soft); }
+.pill.suspect { background: var(--suspect-soft); }
+.caution { color: var(--caution); }
+.suspect { color: var(--suspect); }
+#health.degraded { color: var(--red); font-weight: 700; }
+@media (prefers-color-scheme: dark) {
+  #health.degraded, .app .danger { color: #fca5a5; }
+}
+#retry, #revoke { margin-bottom: 10px; }
 
 .latency { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
 
@@ -114,6 +132,8 @@ body {
 .meter { height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; }
 .meter > div { height: 100%; width: 0; border-radius: inherit; background: var(--red); transition: width .25s ease, background .25s ease; }
 .meter > div.safe { background: var(--green); }
+.meter > div.caution { background: #eab308; }
+.meter > div.suspect { background: #f97316; }
 
 .verdict { font-weight: 700; }
 .verdict.danger { color: var(--red); }

@@ -17,12 +17,17 @@ export class PhishEnsemble {
   // readBytes(name) -> Promise<Uint8Array | ArrayBuffer>
   static async load(ort, readBytes) {
     const meta = JSON.parse(new TextDecoder().decode(await readBytes("meta.json")));
+    const threshold = meta["threshold_fpr_0.1pct"];
+    if (!Number.isFinite(threshold) || threshold <= 0 || threshold > 1) throw new Error("Invalid threshold");
     const sessions = {};
     for (const name of meta.onnx_models) {
       const bytes = new Uint8Array(await readBytes(`${name}.onnx`));
       sessions[name] = await ort.InferenceSession.create(bytes, { executionProviders: ["wasm"] });
     }
     const raw = new Uint8Array(await readBytes(meta.ngram.weights_file));
+    if (raw.byteLength !== meta.ngram.n_features * Float32Array.BYTES_PER_ELEMENT) {
+      throw new Error("Invalid n-gram weights");
+    }
     const ngramWeights = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
     return new PhishEnsemble(ort, sessions, meta, ngramWeights);
   }
@@ -48,6 +53,7 @@ export class PhishEnsemble {
     let z = this.meta.intercept;
     this.meta.models.forEach((name, i) => { z += this.meta.coef[i] * base[name]; });
     const p = sigmoid(z);
+    if (!Number.isFinite(p)) throw new Error("Invalid model score");
     return { p, isPhishing: p >= this.meta["threshold_fpr_0.1pct"], base };
   }
 }

@@ -7,8 +7,10 @@ ort.env.wasm.wasmPaths = new URL("../node_modules/onnxruntime-web/dist/", import
 const ens = await PhishEnsemble.load(ort, async (n) => fs.readFileSync(`outputs_export/${n}`));
 const list = process.argv.slice(2).length ? process.argv.slice(2) : fs.readFileSync("tests/popular_domains.txt", "utf8").split(/\s+/).filter(Boolean);
 let flagged = 0;
+if (!list.length) throw new Error("Empty popular domain list");
 for (const d of list) {
   const r = await ens.predict(`https://${d}/`);
   if (r.isPhishing) { flagged++; console.log(`CHẶN  p=${r.p.toFixed(3)}  ${d}`); }
 }
 console.log(`Bị chặn ${flagged}/${list.length}`);
+if (flagged > 0) process.exitCode = 1;

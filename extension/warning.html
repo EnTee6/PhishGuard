@@ -83,6 +83,8 @@
   .hint { margin: 0; color: var(--muted); font-size: 12px; }
 
   .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .session { display: block; margin: 12px 0; font-size: 13px; }
+  #error { color: var(--red); }
   button {
     font: inherit;
     font-weight: 800;
@@ -109,6 +111,7 @@
     body { background: radial-gradient(1100px 500px at 50% -10%, #1b2740 0%, #070b14 60%); }
     main { background: #111a2c; color: #e2e8f0; border-top-color: #e05252; }
     .brand { color: #fca5a5; }
+    .risk-head b, #error { color: #fca5a5; }
     .lead, .hint, .note, .risk-head span, #copy { color: #94a3b8; }
     .target { background: #0d1626; border-color: #243044; }
     code { background: #0a111d; color: #cbd5e1; }
@@ -134,15 +137,17 @@
   </section>
 
   <section class="risk">
-    <div class="risk-head"><span>Xác suất phishing</span><b id="prob">—</b></div>
+    <div class="risk-head"><span>Điểm rủi ro</span><b id="prob">—</b></div>
     <div class="meter" aria-hidden="true"><div id="bar"></div></div>
     <p class="hint">Ngưỡng cảnh báo của mô hình: <b id="threshold">—</b></p>
   </section>
 
   <div class="actions">
-    <button id="back" type="button">Quay lại an toàn</button>
-    <button id="go" type="button">Vẫn tiếp tục</button>
+    <button id="back" type="button">Rời trang này</button>
+    <button id="go" type="button">Tiếp tục một lần</button>
   </div>
+  <label class="session"><input id="session" type="checkbox" autocomplete="off"> Bỏ qua cảnh báo cho đúng URL này trên mọi tab trong phiên duyệt web này</label>
+  <p id="error" role="alert" hidden></p>
   <div class="copy-row"><button id="copy" type="button">Sao chép URL</button></div>
 
   <p class="note">Việc kiểm tra diễn ra hoàn toàn trên máy của bạn; URL không được gửi ra ngoài. Đây là cảnh báo dự đoán nên có thể sai. Không nhập mật khẩu, mã OTP hoặc thông tin thẻ trên trang này.</p>

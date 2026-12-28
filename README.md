@@ -17,28 +17,41 @@ Hệ thống kết hợp **Stacking Ensemble** gồm **XGBoost** + **Random Fore
 
 ---
 
-## Giao diện (v1.1.2)
+## Giao diện (v1.1.3)
 
 <table>
   <tr>
     <td align="center" width="38%">
-      <img src="docs/screenshots/popup-v1.1.2.png" alt="Popup PhishGuard hiển thị kết quả quét URL" width="260" /><br />
-      <sub><b>Popup:</b> kết quả quét tab hiện tại và điểm từng mô hình</sub>
+      <img src="docs/screenshots/popup-v1.1.3.png" alt="Popup PhishGuard đánh dấu URL có điểm 99% là đáng ngờ" width="260" /><br />
+      <sub>Popup hiển thị mức rủi ro của tab hiện tại</sub>
     </td>
     <td align="center" width="62%">
-      <img src="docs/screenshots/warning-v1.1.2.png" alt="Trang cảnh báo PhishGuard hiển thị URL giả lập và điểm cảnh báo" width="520" /><br />
-      <sub><b>Trang cảnh báo:</b> hiển thị URL giả lập và xác suất khi đạt ngưỡng</sub>
+      <img src="docs/screenshots/warning-v1.1.3.png" alt="Trang cảnh báo PhishGuard hiển thị URL giả lập và lựa chọn ngoại lệ" width="520" /><br />
+      <sub>Trang cảnh báo hiển thị điểm rủi ro và phạm vi ngoại lệ</sub>
     </td>
   </tr>
 </table>
 
+Điểm mô hình giúp xếp hạng rủi ro. Điểm 99% chưa cho biết xác suất phishing trong lưu lượng thực tế. Khi bật cảnh báo tự động, tiện ích áp dụng các mức sau cho URL đủ điều kiện.
+
+| Điểm mô hình | Mức hiển thị | Hành động |
+| --- | --- | --- |
+| Dưới 50% | Rủi ro thấp | Hiển thị trong popup |
+| Từ 50% đến dưới 90% | Cần lưu ý | Hiển thị trong popup |
+| Từ 90% đến dưới ngưỡng cảnh báo | Đáng ngờ | Thêm dấu `?` trên biểu tượng của tab |
+| Đạt ngưỡng cảnh báo (xấp xỉ 99,324%) | Rủi ro cao | Chuyển sang trang cảnh báo |
+
+**Rời trang này** mở một tab trống mới và đóng tab cảnh báo. Lịch sử của tab mới bắt đầu từ trang trống. **Tiếp tục một lần** chỉ áp dụng cho lượt mở URL đó trong tab hiện tại. Nếu chọn bỏ qua trong phiên, tiện ích lưu URL trong bộ nhớ phiên và bỏ qua cảnh báo tự động cho đúng URL đó trên mọi tab. Có thể xóa toàn bộ ngoại lệ trong popup. Quét thủ công vẫn hoạt động với URL được miễn.
+
+Khi thấy dấu `!`, tiện ích không thể chấm điểm sau một lần thử lại. Mở popup và chọn **Tải lại mô hình**. Dấu `OFF` cho biết người dùng đã tắt cảnh báo tự động.
+
 ---
 
-## Tải và cài đặt nhanh (v1.1.2)
+## Tải và cài đặt nhanh
 
 Gói ZIP đã đóng gói sẵn mô hình ONNX và runtime WASM để cài trực tiếp:
 
-1. Tải **[phishguard-1.1.2.zip](https://github.com/EnTee6/PhishGuard/releases/download/v1.1.2/phishguard-1.1.2.zip)** và giải nén vào một thư mục cố định.
+1. Tải gói `phishguard-*.zip` từ [GitHub Releases](https://github.com/EnTee6/PhishGuard/releases/latest) và giải nén vào một thư mục cố định. Để dùng đúng v1.1.3 khi chưa có gói phát hành tương ứng, làm theo hướng dẫn build bên dưới.
 2. Mở trang quản lý tiện ích: `chrome://extensions` (**Chrome**) hoặc `edge://extensions` (**Edge**).
 3. Bật **Chế độ nhà phát triển** (**Developer mode**) → chọn **Tải tiện ích đã giải nén** (**Load unpacked**).
 4. Chọn thư mục vừa giải nén (chứa tệp `manifest.json`), sau đó ghim biểu tượng PhishGuard lên thanh công cụ nếu cần.
@@ -62,7 +75,7 @@ Gói ZIP đã đóng gói sẵn mô hình ONNX và runtime WASM để cài trự
 | **Stacking (XGB + RF + SVM → LR)** | **0.9419** | 0.9583 | **0.9127** | **0.9349** | 0.9754 | 0.9790 | **0.8834** |
 
 * **Tại ngưỡng triển khai `0.993241`** (chọn trên tập validation theo mục tiêu FPR `0.1%`): **Recall `60.64%`** (`TP = 46.569`, `FN = 30.231`), **FPR `0.1074%`** (`FP = 98`, `TN = 91.162`), **Precision `99.79%`**, **Accuracy `81.95%`**.
-* **Kiểm chứng triển khai v1.1.2:** khớp `417/417` mẫu parity đặc trưng (float32), sai lệch xác suất Python–JS lớn nhất `1.80e-7` (`0` đổi quyết định), `0/47` tên miền phổ biến bị chặn nhầm, đạt `13` unit test điều hướng và `7` unit test cache. Chi tiết xem [docs/REPORT.md](docs/REPORT.md) và [docs/verification.json](docs/verification.json).
+* **Kiểm chứng v1.1.3** đạt 25 kiểm thử nền, 10 kiểm thử popup và 7 kiểm thử cache. Có 417/417 mẫu khớp đặc trưng (float32), sai lệch điểm Python–JS lớn nhất `1.80e-7`, 0 quyết định thay đổi và 0/47 tên miền phổ biến đạt ngưỡng chuyển trang. Xem [báo cáo kiểm thử](docs/REPORT.md).
 
 ---
 
@@ -91,10 +104,11 @@ Yêu cầu **Node.js 24** và **npm 11**. Mô hình đã xuất nằm sẵn tron
 npm ci
 npm run build
 npm test
+python -I tests/test_export_cache.py
 npm audit
 ```
 
-Sau khi chạy `npm run build`, có thể nạp trực tiếp thư mục `extension/` qua **Load unpacked** trên Chrome/Edge, hoặc đóng gói ZIP bằng `python package_extension.py`.
+Kiểm thử cache cần môi trường Python có các gói trong `requirements.txt`. Sau khi chạy `npm run build`, có thể nạp trực tiếp thư mục `extension/` qua **Load unpacked** trên Chrome/Edge, hoặc đóng gói ZIP bằng `python package_extension.py`.
 
 ### Kiểm thử End-to-End trên trình duyệt
 

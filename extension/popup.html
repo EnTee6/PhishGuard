@@ -9,13 +9,14 @@
     <img class="logo" src="icons/icon48.png" alt="">
     <div class="brand">
       <h1>PhishGuard</h1>
-      <p>Bảo vệ phishing cục bộ</p>
+      <p id="health" role="status">Đang tải mô hình…</p>
     </div>
     <label class="switch" title="Bật/tắt bảo vệ tự động">
       <input id="enabled" type="checkbox" aria-label="Bật/tắt bảo vệ tự động">
       <span></span>
     </label>
   </header>
+  <button id="retry" class="btn" type="button" hidden>Tải lại mô hình</button>
 
   <section class="card" id="status" role="status" aria-live="polite">
     <div class="line">
@@ -40,6 +41,7 @@
     <div class="meta">Ngưỡng cảnh báo: <b id="threshold">--</b></div>
   </details>
 
+  <button id="revoke" class="btn" type="button" hidden>Xóa ngoại lệ trong phiên</button>
   <footer>Xử lý trên máy · Không gửi URL ra ngoài</footer>
 </main>
 <script src="popup.js"></script>

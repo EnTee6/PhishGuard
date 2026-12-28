@@ -1,6 +1,6 @@
 # Báo cáo kỹ thuật PhishGuard
 
-PhishGuard 1.1.2 chấm điểm URL cục bộ bằng XGBoost, Random Forest và SVM tuyến tính. Logistic Regression kết hợp ba xác suất. Bản 1.1.2 đóng gói bản quyền ONNX Runtime Web và dùng lại mô hình, ngưỡng và luồng cảnh báo của 1.1.1.
+PhishGuard 1.1.3 chấm điểm URL cục bộ bằng XGBoost, Random Forest và SVM tuyến tính. Logistic Regression kết hợp đầu ra của ba mô hình. Bản 1.1.3 giữ nguyên mô hình và ngưỡng chuyển trang của 1.1.2.
 
 ## Dữ liệu và mô hình
 
@@ -21,7 +21,13 @@ Service worker kiểm tra điều hướng HTTP(S) của tab chính và gửi UR
 
 ![Kiến trúc huấn luyện và suy luận](figures/kien_truc.png)
 
-URL nội bộ, bảo vệ đã tắt và ngoại lệ theo URL trong phiên đều được bỏ qua. Điểm đạt ngưỡng chỉ dẫn đến cảnh báo sau khi service worker xác nhận commit, lượt điều hướng, URL hiện tại và trạng thái bảo vệ. Điều hướng mới, URL đổi hoặc lỗi suy luận có thể làm lượt cũ kết thúc mà không hiện cảnh báo. Trang đích có thể đã nhận yêu cầu trước thời điểm tiện ích chuyển tab.
+Tiện ích bỏ qua kiểm tra tự động cho URL nội bộ, khi người dùng tắt bảo vệ hoặc khi có ngoại lệ hợp lệ. Điểm đạt ngưỡng chỉ dẫn đến cảnh báo sau khi service worker xác nhận commit, lượt điều hướng, URL hiện tại và trạng thái bảo vệ. Điều hướng mới, URL đổi hoặc lỗi suy luận có thể làm lượt cũ kết thúc mà không hiện cảnh báo. Trang đích có thể đã nhận yêu cầu trước thời điểm tiện ích chuyển tab.
+
+Popup dùng hai mốc hiển thị thử nghiệm 0,5 và 0,9. Trong tập validation, tỷ lệ URL có nhãn phishing lần lượt là 6,67% dưới 0,5, 64,28% từ 0,5 đến dưới 0,9 và 92,87% từ 0,9 đến dưới ngưỡng chuyển trang. Nhóm cuối được đánh dấu `?` theo tab. Các tỷ lệ này phụ thuộc vào tập dữ liệu.
+
+Nút rời trang mở tab mới tại `about:blank` trước khi đóng tab cảnh báo. Tab mới có lịch sử riêng. Quyền tiếp tục một lần hết hiệu lực sau 10 giây nếu chưa dùng và chỉ áp dụng cho lượt điều hướng chính kế tiếp đến đúng URL trong cùng tab. Chỉ khi người dùng chọn rõ phạm vi phiên, tiện ích mới lưu ngoại lệ theo URL vào `chrome.storage.session`. Service worker tuần tự hóa việc cấp và thu hồi ngoại lệ toàn phiên.
+
+Khi yêu cầu suy luận thất bại, service worker tạo lại offscreen document và thử lại một lần. Nếu vẫn lỗi, tiện ích hiển thị `!` và cho phép tải lại mô hình qua popup. Trong lúc lỗi, điều hướng tiếp tục mà không có kết quả chấm điểm. Kết quả từ phiên bản offscreen document đã thay thế không được dùng để cập nhật trạng thái hoặc cảnh báo.
 
 ![Luồng cảnh báo và ngoại lệ](figures/luong_canh_bao.png)
 
@@ -43,6 +49,6 @@ Các tỷ lệ trên được đo trên tập test có 45,70% URL Phishing. Các
 
 Hướng dẫn chạy lại từ hai nguồn dữ liệu thật nằm trong [README](../README.md). Lần chạy lại PhiUSIIL khớp các chỉ số trên cả ba seed của B_own và seed 42 của A_all trong sai số dấu phẩy động. Trên PhreshPhish, lần chạy lại giữ nguyên ngưỡng và cả 168.060 quyết định. Bộ kiểm tra chuyển đổi ONNX đạt 0 quyết định sai khác trên 2.000 mẫu.
 
-Bộ kiểm tra công khai đạt 417/417 ca parity. Gói ZIP 1.1.2 vượt qua E2E trên Chrome 159 và Edge 159. Mỗi trình duyệt chạy 108 lượt đối chiếu điểm cùng các ca điều hướng, popup và ngoại lệ trên nội dung HTML cục bộ. Hiệu quả phát hiện được đo riêng trên tập test có nhãn.
+Bộ kiểm tra công khai đạt 417/417 ca parity. Gói ZIP 1.1.3 sau giải nén vượt qua E2E trên Chrome 159 và Edge 159. Mỗi trình duyệt chạy 108 lượt đối chiếu điểm, không có quyết định thay đổi. Các ca kiểm thử dùng HTML cục bộ, gồm điểm 99% trên popup, dấu hỏi theo tab, rời trang cảnh báo, ngoại lệ một lần và cả phiên, thu hồi ngoại lệ, lỗi suy luận và tải lại mô hình. Hiệu quả phát hiện được đo riêng trên tập test có nhãn.
 
-Kết quả thực nghiệm và kiểm thử của bản dựng nằm trong [biên bản xác minh](verification.json).
+[Biên bản xác minh 1.1.2](verification.json) lưu kết quả thực nghiệm trước đó của cùng mô hình.

@@ -24,9 +24,76 @@ async function ensureOffscreen() {
   await creating;
 }
 
-async function predict(url) {
+let health = "loading";
+let restart = null;
+let generation = 0;
+
+async function requestPrediction(url) {
   await ensureOffscreen();
-  return chrome.runtime.sendMessage({ target: "offscreen", type: "predict", url });
+  let timer;
+  try {
+    const result = await Promise.race([
+      chrome.runtime.sendMessage({ target: "offscreen", type: "predict", url }),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error("Inference timeout")), 15000);
+      }),
+    ]);
+    if (!result?.ok || !Number.isFinite(result.p) || result.p < 0 || result.p > 1 || typeof result.isPhishing !== "boolean") {
+      throw new Error(result?.error || "Invalid prediction");
+    }
+    return result;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Recreate the whole document so a failed WASM runtime is also discarded.
+function restartModel() {
+  if (!restart) {
+    const started = ++generation;
+    restart = (async () => {
+      await setHealth("loading");
+      if ((await chrome.runtime.getContexts({ contextTypes: ["OFFSCREEN_DOCUMENT"] })).length) {
+        await chrome.offscreen.closeDocument();
+      }
+    })().catch(async error => {
+      await reportModelFailure(started);
+      throw error;
+    }).finally(() => { restart = null; });
+  }
+  return restart;
+}
+
+async function reportModelFailure(attemptGeneration) {
+  if (attemptGeneration !== generation || health === "degraded") return;
+  generation++;
+  await setHealth("degraded");
+}
+
+async function predict(url) {
+  if (restart) await restart;
+  if (health === "degraded") throw new Error("Model unavailable");
+  let attemptGeneration = generation;
+  try {
+    let result;
+    try {
+      result = await requestPrediction(url);
+    } catch (error) {
+      if (health === "degraded") throw error;
+      if (attemptGeneration === generation) await restartModel();
+      else if (restart) await restart;
+      if (health === "degraded") throw error;
+      attemptGeneration = generation;
+      result = await requestPrediction(url);
+    }
+    if (attemptGeneration !== generation) throw new Error("Stale prediction");
+    await setHealth("protected");
+    if (attemptGeneration !== generation) throw new Error("Stale prediction");
+    return { ...result, generation: attemptGeneration };
+  } catch (error) {
+    await reportModelFailure(attemptGeneration);
+    throw error;
+  }
 }
 
 async function isEnabled() {
@@ -34,29 +101,57 @@ async function isEnabled() {
   return enabled;
 }
 
-async function updateBadge() {
-  const enabled = await isEnabled();
-  await chrome.action.setBadgeText({ text: enabled ? "" : "OFF" });
-  await chrome.action.setBadgeBackgroundColor({ color: "#64748b" });
+async function setHealth(state) {
+  if (health === state) return;
+  health = state;
+  await chrome.storage.session.set({ health });
+  await updateBadge();
 }
 
-// Nạp sẵn mô hình sau khi cài/khởi động để lần điều hướng đầu không phải chờ WASM.
-async function warmup() {
-  const t = performance.now();
+async function clearBadge(tabId) {
   try {
-    if (!(await isEnabled())) return;
-    await ensureOffscreen();
-    await chrome.runtime.sendMessage({ target: "offscreen", type: "predict", url: "https://example.com/" });
-    await chrome.storage.session.set({ warmup_ms: performance.now() - t });
-  } catch (e) {
-    console.warn("PhishGuard: warmup lỗi", e);
+    await chrome.action.setBadgeText({ tabId, text: null });
+  } catch (error) {
+    if (navigation.has(tabId)) console.warn("Cannot reset tab badge", error);
   }
 }
 
-chrome.runtime.onInstalled.addListener(() => { updateBadge(); warmup(); });
-chrome.runtime.onStartup.addListener(() => { updateBadge(); warmup(); });
+async function updateBadge() {
+  const enabled = await isEnabled();
+  const text = !enabled ? "OFF" : health === "degraded" ? "!" : health === "loading" ? "…" : "";
+  await chrome.action.setBadgeText({ text });
+  await chrome.action.setBadgeBackgroundColor({ color: text === "!" ? "#b91c1c" : text ? "#64748b" : "#c2410c" });
+  if (!enabled || health === "degraded") {
+    const tabs = await chrome.tabs.query({});
+    await Promise.all(tabs.map(tab => clearBadge(tab.id)));
+  }
+}
+
+// Nạp sẵn mô hình sau khi cài/khởi động để lần điều hướng đầu không phải chờ WASM.
+async function warmup(force = false) {
+  const t = performance.now();
+  try {
+    if (force) await restartModel();
+    await updateBadge();
+    if (!force && !(await isEnabled())) return;
+    await predict("https://example.com/");
+    if (!Number.isFinite((await chrome.storage.session.get("warmup_ms")).warmup_ms)) {
+      await chrome.storage.session.set({ warmup_ms: performance.now() - t });
+    }
+    return { ok: true };
+  } catch (e) {
+    console.warn("PhishGuard: warmup lỗi", e);
+    return { ok: false, error: String(e) };
+  }
+}
+
+chrome.runtime.onInstalled.addListener(() => warmup());
+chrome.runtime.onStartup.addListener(() => warmup());
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === "local" && changes.enabled) updateBadge();
+  if (area === "local" && changes.enabled) {
+    if (changes.enabled.newValue) warmup(health === "degraded");
+    else updateBadge();
+  }
 });
 
 async function isAllowed(url) {
@@ -64,14 +159,29 @@ async function isAllowed(url) {
   return Boolean(allow[url]);
 }
 
+let allowWrites = Promise.resolve();
+function updateSessionExceptions(change, sendResponse) {
+  // Serialize read-modify-write operations and revocations in the service worker.
+  const write = allowWrites.then(change);
+  allowWrites = write.catch(() => {});
+  write.then(
+    () => sendResponse({ ok: true }),
+    error => sendResponse({ ok: false, error: String(error) }),
+  );
+  return true;
+}
+
 const navigation = new Map();
+const once = new Map();
 chrome.tabs.onRemoved.addListener((tabId) => {
+  once.delete(tabId);
   navigation.get(tabId)?.finish(false);
   navigation.delete(tabId);
 });
 chrome.webNavigation.onCommitted.addListener((d) => {
   if (d.frameId !== 0) return;
   const current = navigation.get(d.tabId);
+  clearBadge(d.tabId);
   current?.finish(current.url === d.url);
   // HTTPS upgrade/redirect có thể commit URL mới mà không phát onBeforeNavigate lần nữa.
   if (current && current.url !== d.url && /^https?:/i.test(d.url)) handleNavigation(d, true);
@@ -88,19 +198,26 @@ async function handleNavigation(d, alreadyCommitted = false) {
   const committed = new Promise(resolve => { current.finish = resolve; });
   navigation.set(d.tabId, current);
   if (alreadyCommitted) current.finish(true);
+  const grant = once.get(d.tabId);
+  once.delete(d.tabId);
+  if (grant?.url === d.url && grant.until > Date.now()) return;
   if (!/^https?:/i.test(d.url)) return;
   if (isLocalHost(d.url)) return;
   try {
     if (!(await isEnabled())) return;
     if (await isAllowed(d.url)) return;
     const r = await predict(d.url);
-    if (r && r.ok && r.isPhishing) {
+    if (r.isPhishing || r.p >= 0.9) {
       if (navigation.get(d.tabId) !== current || !(await committed)) return;
       if (!(await isEnabled()) || await isAllowed(d.url)) return;
       // webNavigation có quyền đọc URL frame; tabs.get không có quyền này khi thiếu tabs/host permission.
       const frame = await chrome.webNavigation.getFrame({ tabId: d.tabId, frameId: 0 });
-      if (navigation.get(d.tabId) !== current || frame?.url !== d.url) return;
-      const q = new URLSearchParams({ url: d.url, p: r.p.toFixed(4), t: (r.threshold ?? 0).toFixed(4) });
+      if (navigation.get(d.tabId) !== current || frame?.url !== d.url || r.generation !== generation) return;
+      if (!r.isPhishing) {
+        await chrome.action.setBadgeText({ tabId: d.tabId, text: "?" });
+        return;
+      }
+      const q = new URLSearchParams({ url: d.url, p: r.p, t: r.threshold });
       await chrome.tabs.update(d.tabId, { url: chrome.runtime.getURL(`warning.html?${q}`) });
     }
   } catch (e) {
@@ -109,9 +226,18 @@ async function handleNavigation(d, alreadyCommitted = false) {
 }
 chrome.webNavigation.onBeforeNavigate.addListener(d => handleNavigation(d));
 
-// Popup: quét theo yêu cầu. Người dùng chọn "Tiếp tục": cho phép URL này trong phiên.
+// Only the warning page for the exact target can grant an exception.
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (sender.id !== chrome.runtime.id) return;
+
+  if (msg?.type === "retry-model") {
+    warmup(true).then(sendResponse);
+    return true;
+  }
+
+  if (msg?.type === "revoke-session") {
+    return updateSessionExceptions(() => chrome.storage.session.remove("allow"), sendResponse);
+  }
 
   if (msg?.type === "scan") {
     (async () => {
@@ -131,12 +257,20 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 
-  if (msg?.type !== "allow-once") return;
-  (async () => {
+  if (msg?.type !== "allow-once" && msg?.type !== "allow-session") return;
+  if (!sender.tab || sender.frameId !== 0 || !sender.url?.startsWith(chrome.runtime.getURL("warning.html?"))
+      || new URL(sender.url).searchParams.get("url") !== msg.url || !/^https?:\/\//i.test(msg.url)) {
+    sendResponse({ ok: false, error: "invalid-target" });
+    return;
+  }
+  if (msg.type === "allow-once") {
+    once.set(sender.tab.id, { url: msg.url, until: Date.now() + 10000 });
+    sendResponse({ ok: true });
+    return;
+  }
+  return updateSessionExceptions(async () => {
     const { allow = {} } = await chrome.storage.session.get("allow");
     allow[msg.url] = Date.now();
     await chrome.storage.session.set({ allow });
-    sendResponse({ ok: true });
-  })();
-  return true;
+  }, sendResponse);
 });
