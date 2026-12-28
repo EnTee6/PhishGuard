@@ -53,14 +53,14 @@ Khi thấy dấu `!`, tiện ích không thể chấm điểm sau một lần th
 
 ## Tải và cài đặt nhanh
 
-Gói ZIP đã đóng gói sẵn mô hình ONNX và runtime WASM để cài trực tiếp:
+Bạn có thể cài PhishGuard v1.2.0 miễn phí trên Chrome hoặc Edge. Cách này không cần tài khoản Chrome Web Store hay phí đăng ký.
 
-1. Tải gói `phishguard-*.zip` từ [GitHub Releases](https://github.com/EnTee6/PhishGuard/releases/latest) và giải nén vào một thư mục cố định. Để thử mã nguồn v1.2.0 trước khi phát hành, làm theo hướng dẫn build bên dưới.
-2. Mở trang quản lý tiện ích: `chrome://extensions` (**Chrome**) hoặc `edge://extensions` (**Edge**).
-3. Bật **Chế độ nhà phát triển** (**Developer mode**) → chọn **Tải tiện ích đã giải nén** (**Load unpacked**).
-4. Chọn thư mục vừa giải nén (chứa tệp `manifest.json`), sau đó ghim biểu tượng PhishGuard lên thanh công cụ nếu cần.
+1. Tải [phishguard-1.2.0.zip](https://github.com/EnTee6/PhishGuard/releases/download/v1.2.0/phishguard-1.2.0.zip) từ GitHub và giải nén vào một thư mục cố định.
+2. Mở trang quản lý tiện ích. Trên **Chrome**, nhập `chrome://extensions`. Trên **Edge**, nhập `edge://extensions`.
+3. Bật **Chế độ nhà phát triển** (**Developer mode**), bấm **Tải tiện ích đã giải nén** (**Load unpacked**), rồi chọn đúng thư mục chứa trực tiếp tệp `manifest.json`.
+4. Mở menu **Tiện ích** của trình duyệt và ghim PhishGuard để mở nhanh.
 
-*(Giữ nguyên thư mục đã giải nén tại vị trí đã chọn để trình duyệt tiếp tục nạp tiện ích. Tham khảo thêm hướng dẫn của [Chrome](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) và [Edge](https://learn.microsoft.com/en-us/microsoft-edge/extensions-chromium/getting-started/extension-sideloading#locally-installing-and-running-an-extension).)*
+Giữ nguyên thư mục đã giải nén để trình duyệt tiếp tục nạp tiện ích. Xem hướng dẫn chính thức của [Chrome](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) và [Edge](https://learn.microsoft.com/en-us/microsoft-edge/extensions-chromium/getting-started/extension-sideloading#locally-installing-and-running-an-extension).
 
 ---
 

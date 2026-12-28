@@ -13,9 +13,14 @@ PhishGuard is an experimental Manifest V3 extension for Chrome and Edge. It scor
 
 ## Install
 
-1. Download the extension ZIP from [GitHub Releases](https://github.com/EnTee6/PhishGuard/releases/latest) and extract it to a folder you can keep. To try the v1.2.0 source before its release, follow the build instructions below.
-2. Visit `chrome://extensions` or `edge://extensions` and turn on **Developer mode**.
-3. Choose **Load unpacked**, select the folder containing `manifest.json`, and pin PhishGuard to the toolbar.
+You can install PhishGuard v1.2.0 for free on Chrome or Edge. This method requires no Chrome Web Store account or registration fee.
+
+1. Download [phishguard-1.2.0.zip](https://github.com/EnTee6/PhishGuard/releases/download/v1.2.0/phishguard-1.2.0.zip) from GitHub and extract it to a folder you can keep.
+2. Open the extensions page in your browser. Use `chrome://extensions` in **Chrome** or `edge://extensions` in **Edge**.
+3. Turn on **Developer mode**, click **Load unpacked**, and select the extracted folder that directly contains `manifest.json`.
+4. Open the browser's **Extensions** menu and pin PhishGuard for quick access.
+
+Keep the extracted folder in place so the browser can continue loading the extension. See the official instructions for [Chrome](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) and [Edge](https://learn.microsoft.com/en-us/microsoft-edge/extensions-chromium/getting-started/extension-sideloading#locally-installing-and-running-an-extension).
 
 The v1.2.0 interface follows the browser's display language. Vietnamese browsers use Vietnamese. English is the fallback for other languages.
 
