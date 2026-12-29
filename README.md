@@ -13,16 +13,16 @@ PhishGuard is an experimental Manifest V3 extension for Chrome and Edge. It scor
 
 ## Install
 
-You can install PhishGuard v1.2.0 for free on Chrome or Edge. This method requires no Chrome Web Store account or registration fee.
+You can install PhishGuard v1.3.0 for free on Chrome or Edge using **Load unpacked**. This method requires no Chrome Web Store account or registration fee.
 
-1. Download [phishguard-1.2.0.zip](https://github.com/EnTee6/PhishGuard/releases/download/v1.2.0/phishguard-1.2.0.zip) from GitHub and extract it to a folder you can keep.
+1. Download [phishguard-1.3.0.zip](https://github.com/EnTee6/PhishGuard/releases/download/v1.3.0/phishguard-1.3.0.zip) from GitHub and extract it to a folder you can keep.
 2. Open the extensions page in your browser. Use `chrome://extensions` in **Chrome** or `edge://extensions` in **Edge**.
 3. Turn on **Developer mode**, click **Load unpacked**, and select the extracted folder that directly contains `manifest.json`.
 4. Open the browser's **Extensions** menu and pin PhishGuard for quick access.
 
 Keep the extracted folder in place so the browser can continue loading the extension. See the official instructions for [Chrome](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) and [Edge](https://learn.microsoft.com/en-us/microsoft-edge/extensions-chromium/getting-started/extension-sideloading#locally-installing-and-running-an-extension).
 
-The v1.2.0 interface follows the browser's display language. Vietnamese browsers use Vietnamese. English is the fallback for other languages.
+The interface follows the browser's display language. Vietnamese browsers use Vietnamese. English is the fallback for other languages.
 
 ## How it works
 
@@ -32,6 +32,8 @@ The v1.2.0 interface follows the browser's display language. Vietnamese browsers
     <td align="center"><img src="docs/screenshots/warning-v1.2.0-en.png" alt="PhishGuard warning with options to leave or continue" width="520"></td>
   </tr>
 </table>
+
+Screenshots from v1.2.0.
 
 | Model score | Popup | Automatic action |
 | --- | --- | --- |
@@ -44,9 +46,7 @@ A risk score ranks URLs. A score of 99% does not establish a 99% chance of phish
 
 A `!` badge means the model failed after a retry. Open the popup and use **Reload model**. An `OFF` badge indicates that automatic warnings are off.
 
-### v1.3.0 preview
-
-Build the current source to try the next version. The download above remains the published v1.2.0 ZIP.
+### URL signals and local statistics in v1.3.0
 
 - Suspicious and high-risk results show observable URL properties, such as an IP address as the host or percent-encoded text in the path or query. These explain the URL structure. They do not measure how much each property contributed to the model score.
 - Open **Local activity dashboard** from the popup to see totals for successful checks, warning pages opened, and suspicious badges shown. The dashboard also shows average inference time, current protection status, the bundled model ID, and the number of active session exceptions.

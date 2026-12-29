@@ -19,7 +19,7 @@ Hệ thống kết hợp **Stacking Ensemble** gồm **XGBoost** + **Random Fore
 
 ---
 
-## Giao diện (v1.2.0)
+## Giao diện
 
 Tiện ích dùng tiếng Việt khi trình duyệt đặt tiếng Việt. Giao diện dùng tiếng Anh với các ngôn ngữ khác.
 
@@ -36,6 +36,8 @@ Tiện ích dùng tiếng Việt khi trình duyệt đặt tiếng Việt. Giao 
   </tr>
 </table>
 
+Ảnh chụp giao diện v1.2.0.
+
 Điểm mô hình giúp xếp hạng rủi ro. Điểm 99% chưa cho biết xác suất phishing trong lưu lượng thực tế. Khi bật cảnh báo tự động, tiện ích áp dụng các mức sau cho URL đủ điều kiện.
 
 | Điểm mô hình | Mức hiển thị | Hành động |
@@ -49,9 +51,7 @@ Tiện ích dùng tiếng Việt khi trình duyệt đặt tiếng Việt. Giao 
 
 Khi thấy dấu `!`, tiện ích không thể chấm điểm sau một lần thử lại. Mở popup và chọn **Tải lại mô hình**. Nhãn `TẮT` cho biết người dùng đã tắt cảnh báo tự động.
 
-### Trải nghiệm trước v1.3.0
-
-Bạn có thể build mã nguồn hiện tại để thử phiên bản tiếp theo. Gói ZIP ở phần cài đặt bên dưới vẫn là bản v1.2.0 đã phát hành.
+### Dấu hiệu URL và thống kê cục bộ trong v1.3.0
 
 - Khi URL bị đánh giá đáng ngờ hoặc rủi ro cao, tiện ích mô tả các dấu hiệu quan sát được, chẳng hạn dùng địa chỉ IP làm máy chủ hoặc mã hóa ký tự trong đường dẫn hay truy vấn. Các dấu hiệu này mô tả cấu trúc URL và không định lượng đóng góp của từng dấu hiệu vào điểm mô hình.
 - Mở **Bảng thống kê cục bộ** từ popup để xem tổng lượt kiểm tra thành công, số trang cảnh báo đã mở và số lần hiện dấu đáng ngờ. Bảng còn hiển thị thời gian suy luận trung bình, trạng thái bảo vệ, mã mô hình và số ngoại lệ đang dùng trong phiên.
@@ -64,9 +64,9 @@ Khi bạn cho phép PhishGuard chạy trong cửa sổ ẩn danh, tiện ích h�
 
 ## Tải và cài đặt nhanh
 
-Bạn có thể cài PhishGuard v1.2.0 miễn phí trên Chrome hoặc Edge. Cách này không cần tài khoản Chrome Web Store hay phí đăng ký.
+Bạn có thể cài PhishGuard v1.3.0 miễn phí trên Chrome hoặc Edge bằng **Tải tiện ích đã giải nén** (**Load unpacked**). Cách này không cần tài khoản Chrome Web Store hay phí đăng ký.
 
-1. Tải [phishguard-1.2.0.zip](https://github.com/EnTee6/PhishGuard/releases/download/v1.2.0/phishguard-1.2.0.zip) từ GitHub và giải nén vào một thư mục cố định.
+1. Tải [phishguard-1.3.0.zip](https://github.com/EnTee6/PhishGuard/releases/download/v1.3.0/phishguard-1.3.0.zip) từ GitHub và giải nén vào một thư mục cố định.
 2. Mở trang quản lý tiện ích. Trên **Chrome**, nhập `chrome://extensions`. Trên **Edge**, nhập `edge://extensions`.
 3. Bật **Chế độ nhà phát triển** (**Developer mode**), bấm **Tải tiện ích đã giải nén** (**Load unpacked**), rồi chọn đúng thư mục chứa trực tiếp tệp `manifest.json`.
 4. Mở menu **Tiện ích** của trình duyệt và ghim PhishGuard để mở nhanh.
