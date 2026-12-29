@@ -99,6 +99,8 @@ Giữ nguyên thư mục đã giải nén để trình duyệt tiếp tục nạ
 ```text
 PhishGuard/
 ├── extension/              # Mã nguồn tiện ích Manifest V3 (background, offscreen, popup, warning, JS features/SVM)
+├── sdk/                    # SDK JavaScript chạy cục bộ
+├── cli/                    # Công cụ dòng lệnh
 ├── outputs_export/         # Mô hình ONNX (xgb, rf), trọng số SVM n-gram, meta.json, metrics phát hành
 ├── tests/                  # Unit test điều hướng, parity Python-JS, ONNX Web, E2E Chrome/Edge, cache test
 ├── docs/                   # Báo cáo kỹ thuật, sơ đồ, ảnh chụp màn hình, chỉ số đối chiếu
@@ -139,6 +141,23 @@ npm run test:e2e:incognito -- edge extension
 * E2E sử dụng profile tạm và đáp ứng yêu cầu của tab bằng HTML cục bộ (không tải trang đích).
 * Bộ E2E cửa sổ thông thường trên **Edge** cần [Microsoft Edge WebDriver](https://developer.microsoft.com/en-us/microsoft-edge/tools/webdriver/) khớp phiên bản trình duyệt trên `PATH` hoặc trong `PHISHGUARD_EDGE_DRIVER`. Bộ kiểm thử ẩn danh bật quyền chạy ẩn danh trong một hồ sơ thử nghiệm riêng.
 * Đặt `PHISHGUARD_BROWSER_PATH` nếu trình duyệt cài ở đường dẫn khác. Các mẫu parity công khai do nhóm tạo cùng một số trang chủ công cộng.
+
+## SDK JavaScript và CLI
+
+Mã nguồn v1.4.0 có SDK và CLI cho Node.js 24. Sau khi chạy `npm ci`, bạn có thể chạy CLI từ thư mục dự án hoặc dùng SDK trong một mô-đun ES tại đó.
+
+```sh
+node cli/scan.mjs "https://example.test/"
+```
+
+```js
+import { PhishGuard } from "phishguard";
+
+const detector = await PhishGuard.load();
+const { score, threshold, isPhishing } = await detector.scan("https://example.test/");
+```
+
+Đầu vào là URL HTTP(S) tuyệt đối. SDK chuẩn hóa URL theo cùng quy tắc với trình duyệt rồi chấm điểm ngay trên thiết bị, không truy cập trang đích. CLI in cùng các trường ở định dạng JSON và nhận một URL qua đầu vào chuẩn khi dùng `--stdin`. Lượt kiểm tra thành công trả mã thoát 0 với cả hai kết quả phân loại. Nếu có lỗi, mã thoát khác 0.
 
 ---
 

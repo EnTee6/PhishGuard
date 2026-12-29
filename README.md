@@ -96,6 +96,23 @@ npm run test:e2e:incognito -- edge extension
 
 Set `PHISHGUARD_BROWSER_PATH` for a browser installed outside the default Windows path. The regular Edge E2E suite uses a matching [Edge WebDriver](https://developer.microsoft.com/en-us/microsoft-edge/tools/webdriver/) on `PATH` or in `PHISHGUARD_EDGE_DRIVER`. The separate incognito suite enables incognito access in a temporary test profile.
 
+## JavaScript SDK and CLI
+
+The v1.4.0 source includes a Node.js 24 SDK and a CLI. After `npm ci`, run the CLI from the repository or import the SDK from an ES module in the checkout.
+
+```sh
+node cli/scan.mjs "https://example.test/"
+```
+
+```js
+import { PhishGuard } from "phishguard";
+
+const detector = await PhishGuard.load();
+const { score, threshold, isPhishing } = await detector.scan("https://example.test/");
+```
+
+Pass an absolute HTTP(S) URL. The SDK uses the browser's URL serialization and scores it locally without contacting its host. The CLI prints the same fields as JSON and accepts one URL through standard input with `--stdin`. A completed scan exits with code 0 for either decision. Errors produce a nonzero exit code.
+
 ## Reproduce the experiments
 
 See the [Vietnamese reproduction guide](README.vi.md#tái-lập-phần-huấn-luyện-python) for command-line options and cache details. The reference environment used Python 3.14.3.

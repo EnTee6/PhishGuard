@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.0 — In development
+
+- Added a local JavaScript SDK and JSON CLI for scoring HTTP(S) URLs with the bundled detector.
+
 ## [1.3.0](https://github.com/EnTee6/PhishGuard/releases/tag/v1.3.0)
 
 - Added bilingual explanations of observable URL properties to suspicious and high-risk results.

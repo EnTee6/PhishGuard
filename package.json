@@ -2,17 +2,20 @@
   "name": "phishguard",
   "type": "module",
   "private": true,
+  "exports": "./sdk/index.js",
   "scripts": {
     "build": "node build_extension.mjs",
     "test:background": "node --test tests/test_background.mjs",
     "test:popup": "node --test tests/test_popup.mjs",
+    "test:sdk": "node --test tests/test_sdk.mjs",
     "test:cache": "python -I tests/test_export_cache.py",
     "test:parity": "node tests/test_parity.mjs",
     "test:onnx": "node tests/test_onnx_web.mjs",
     "test:popular": "node tests/probe_popular.mjs",
     "test:e2e": "node tests/e2e_extension.mjs",
     "test:e2e:incognito": "node tests/e2e_incognito.mjs",
-    "test": "npm run test:background && npm run test:popup && npm run test:parity && npm run test:onnx && npm run test:popular"
+    "scan": "node cli/scan.mjs",
+    "test": "npm run test:background && npm run test:popup && npm run test:sdk && npm run test:parity && npm run test:onnx && npm run test:popular"
   },
   "dependencies": {
     "onnxruntime-web": "1.31.1"
