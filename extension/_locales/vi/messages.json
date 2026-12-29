@@ -1,4 +1,34 @@
 {
+  "signals_title": {
+    "message": "Dấu hiệu quan sát được trên URL"
+  },
+  "signals_note": {
+    "message": "Các dấu hiệu mô tả cấu trúc URL. Chúng không cho biết từng dấu hiệu ảnh hưởng bao nhiêu đến điểm."
+  },
+  "signals_empty": {
+    "message": "Không tìm thấy dấu hiệu cấu trúc nào trong danh sách. Hãy làm theo khuyến cáo về mức rủi ro ở trên."
+  },
+  "signal_userinfo": {
+    "message": "Địa chỉ chứa thông tin đăng nhập trước tên máy chủ, có thể làm đích đến khó nhận biết hơn."
+  },
+  "signal_ip": {
+    "message": "Địa chỉ dùng IP nên không có tên miền để đối chiếu."
+  },
+  "signal_long_host": {
+    "message": "Tên máy chủ dài ít nhất 45 ký tự."
+  },
+  "signal_host_labels": {
+    "message": "Tên máy chủ có ít nhất năm phần phân tách bằng dấu chấm."
+  },
+  "signal_idn": {
+    "message": "Tên máy chủ có tên miền quốc tế hóa được mã hóa bằng Punycode."
+  },
+  "signal_encoding": {
+    "message": "Đường dẫn hoặc chuỗi truy vấn có ký tự mã hóa bằng dấu phần trăm, có thể làm địa chỉ khó đọc hơn."
+  },
+  "signal_port": {
+    "message": "Địa chỉ dùng cổng khác cổng mặc định."
+  },
   "ui_language": {
     "message": "vi"
   },

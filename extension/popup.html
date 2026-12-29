@@ -33,6 +33,13 @@
     <button id="rescan" class="btn primary" type="button" data-i18n="popup_rescan"></button>
   </section>
 
+  <section class="card details" id="signals" aria-labelledby="signals-title" hidden>
+    <h2 id="signals-title" data-i18n="signals_title"></h2>
+    <ul id="signals-list" class="signal-list"></ul>
+    <p id="signals-empty" class="message" data-i18n="signals_empty" hidden></p>
+    <p class="message" data-i18n="signals_note"></p>
+  </section>
+
   <details class="card details">
     <summary data-i18n="popup_scores"></summary>
     <div class="base"><span>XGBoost</span><b id="xgb">--</b></div>
@@ -45,4 +52,5 @@
   <footer data-i18n="popup_privacy"></footer>
 </main>
 <script src="i18n.js"></script>
+<script src="url_signals.js"></script>
 <script src="popup.js"></script>

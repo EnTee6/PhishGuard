@@ -5,6 +5,7 @@ import vm from 'node:vm';
 
 const source = fs.readFileSync(new URL('../extension/popup.js', import.meta.url), 'utf8');
 const localization = fs.readFileSync(new URL('../extension/i18n.js', import.meta.url), 'utf8');
+const urlSignals = fs.readFileSync(new URL('../extension/url_signals.js', import.meta.url), 'utf8');
 const meta = JSON.parse(fs.readFileSync(new URL('../outputs_export/meta.json', import.meta.url)));
 const threshold = meta['threshold_fpr_0.1pct'];
 const locales = ['en', 'vi'];
@@ -23,6 +24,7 @@ test('both locale catalogs cover the manifest and UI message keys', () => {
   }
   const background = fs.readFileSync(new URL('../extension/background.js', import.meta.url), 'utf8');
   for (const [, key] of background.matchAll(/\bgetMessage\("(\w+)"\)/g)) referenced.add(key);
+  for (const [, key] of urlSignals.matchAll(/signals\.push\("(\w+)"\)/g)) referenced.add(key);
   assert.equal(JSON.parse(manifest).default_locale, 'en');
   for (const locale of locales) {
     const catalog = catalogs[locale];
@@ -42,6 +44,22 @@ const cases = [
   [threshold, 'danger', '99.324%'], [0.995, 'danger', '99.5%'],
 ];
 
+test('URL signals describe structure without exposing credentials or treating IPv4 as domain labels', () => {
+  const signals = vm.runInNewContext(urlSignals + '\nurlSignalKeys', { URL });
+  const keys = url => Array.from(signals(url));
+  assert.deepEqual(keys('https://example.test/'), []);
+  assert.deepEqual(keys('chrome://settings/'), []);
+  assert.deepEqual(keys('not a URL'), []);
+  assert.deepEqual(keys('https://192.0.2.1/'), ['signal_ip']);
+  assert.deepEqual(keys('https://[2001:db8::1]:8443/'), ['signal_ip', 'signal_port']);
+  assert.deepEqual(keys('https://test:placeholder@xn--bcher-kva.example.test/path?q=%20'), [
+    'signal_userinfo', 'signal_idn', 'signal_encoding',
+  ]);
+  assert.deepEqual(keys('https://a.b.c.d.example.test./'), ['signal_host_labels']);
+  assert.deepEqual(keys('https://a..b..test/'), []);
+  assert.deepEqual(keys('https://' + 'a'.repeat(48) + '.test/'), ['signal_long_host']);
+});
+
 for (const locale of locales) {
   for (const [p, expected, score] of cases) {
     test(`${locale} popup score ${p} uses ${expected}`, async () => {
@@ -49,20 +67,27 @@ for (const locale of locales) {
       const document = {
         documentElement: {},
         querySelectorAll: () => [],
-        getElementById(id) { return elements[id] ??= { style: {} }; },
+        getElementById(id) {
+          return elements[id] ??= { style: {}, hidden: true, replaceChildren(...children) { this.children = children; } };
+        },
+        createElement: () => ({}),
         addEventListener() {},
       };
       const chrome = {
         i18n: { getMessage: key => catalogs[locale][key].message },
         runtime: { sendMessage: async () => ({ ok: true, p, threshold, isPhishing: p >= threshold }) },
       };
-      await vm.runInNewContext(localization + '\n' + source + '\ncurrentUrl = "https://example.test/"; scan();', { chrome, document });
+      await vm.runInNewContext(localization + '\n' + urlSignals + '\n' + source
+        + '\ncurrentUrl = "https://192.0.2.1/"; scan();', { chrome, document, URL });
       assert.equal(document.documentElement.lang, locale);
       for (const id of ['pill', 'verdict', 'score']) assert.equal(elements[id].className, `${id} ${expected}`);
       assert.equal(elements.bar.className, expected);
       assert.equal(elements.pill.textContent, catalogs[locale][`risk_${expected}_label`].message);
       assert.equal(elements.score.textContent, locale === 'vi' ? score.replace('.', ',') : score);
       assert.equal(elements.threshold.textContent, locale === 'vi' ? '99,324%' : '99.324%');
+      const showSignals = expected === 'suspect' || expected === 'danger';
+      assert.equal(elements.signals.hidden, !showSignals);
+      if (showSignals) assert.equal(elements['signals-list'].children[0].textContent, catalogs[locale].signal_ip.message);
     });
   }
 }

@@ -100,6 +100,10 @@
   #copy { padding: 4px 8px; border: 0; background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; text-decoration: underline; }
 
   .note { margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+  #signals { margin: 16px 0; font-size: 13px; }
+  #signals h2 { margin: 0; font-size: 15px; }
+  #signals ul { margin: 5px 0; padding-inline-start: 20px; }
+  #signals ul:empty { display: none; }
 
   @media (max-width: 520px) {
     main { padding: 20px; }
@@ -150,8 +154,16 @@
   <p id="error" role="alert" hidden></p>
   <div class="copy-row"><button id="copy" type="button" data-i18n="warning_copy"></button></div>
 
+  <section id="signals" aria-labelledby="signals-title" hidden>
+    <h2 id="signals-title" data-i18n="signals_title"></h2>
+    <ul id="signals-list"></ul>
+    <p id="signals-empty" class="hint" data-i18n="signals_empty" hidden></p>
+    <p class="hint" data-i18n="signals_note"></p>
+  </section>
+
   <p class="note" data-i18n="warning_note"></p>
 </main>
 <script src="i18n.js"></script>
+<script src="url_signals.js"></script>
 <script src="warning.js"></script>
 

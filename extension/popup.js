@@ -87,6 +87,7 @@ async function scan() {
   $("rescan").textContent = t("popup_scanning");
   setPill(t("popup_checking"), "muted");
   $("message").textContent = t("popup_scoring");
+  $("signals").hidden = true;
 
   try {
     const r = await chrome.runtime.sendMessage({ type: "scan", url: currentUrl });
@@ -116,6 +117,7 @@ async function scan() {
     setBase(r.base, r.threshold);
     $("latency").textContent = Number.isFinite(r.ms) ? `${formatNumber(r.ms, 1)} ms` : "";
     $("message").textContent = message;
+    if (kind === "suspect" || kind === "danger") showUrlSignals(currentUrl);
   } catch {
     showError();
   } finally {

@@ -14,7 +14,7 @@ def main():
         "model/rf.onnx", "model/xgb.onnx", "model/ngram_w.bin", "model/meta.json",
         "model/feature_spec.json", "ort/ort.wasm.min.mjs", "ort/ort-wasm-simd-threaded.mjs",
         "ort/ort-wasm-simd-threaded.wasm", "ort/LICENSE", "ort/ThirdPartyNotices.txt",
-        "_locales/en/messages.json", "_locales/vi/messages.json", "i18n.js",
+        "_locales/en/messages.json", "_locales/vi/messages.json", "i18n.js", "url_signals.js",
     ]
     missing = [name for name in required if not (EXTENSION / name).is_file()]
     if missing:

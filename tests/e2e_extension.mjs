@@ -13,10 +13,12 @@ const locale = process.argv[4] || "en";
 const labels = {
   en: { rescan: 'Scan again', toggle: 'Automatic phishing warnings', suspect: 'Suspicious',
     score: '99.0%', warning: 'This page may be phishing', leave: 'Leave this page',
-    once: 'Continue once', session: 'Continue for this session', badgeOff: 'OFF' },
+    once: 'Continue once', session: 'Continue for this session', badgeOff: 'OFF',
+    signalIp: 'The address uses an IP address, so there is no domain name to verify.' },
   vi: { rescan: 'Quét lại', toggle: 'Cảnh báo phishing tự động', suspect: 'Đáng ngờ',
     score: '99,0%', warning: 'Trang này có thể là phishing', leave: 'Rời trang này',
-    once: 'Tiếp tục một lần', session: 'Tiếp tục trong phiên', badgeOff: 'TẮT' },
+    once: 'Tiếp tục một lần', session: 'Tiếp tục trong phiên', badgeOff: 'TẮT',
+    signalIp: 'Địa chỉ dùng IP nên không có tên miền để đối chiếu.' },
 }[locale];
 if (!labels) throw new Error("Locale must be en or vi");
 const outDir = path.resolve("test-results", `e2e-${which}-${new Date().toISOString().replace(/[:.]/g, "-")}`);
@@ -287,6 +289,9 @@ try {
   });
   if (report.risk_popup.kind !== 'pill suspect' || report.risk_popup.label !== labels.suspect
       || report.risk_popup.score !== labels.score || await badge() !== '') fail++;
+  report.popup_signals = await riskPage.$eval('#signals', panel =>
+    !panel.hidden && Boolean(panel.querySelector('#signals-list li') || !panel.querySelector('#signals-empty').hidden));
+  if (!report.popup_signals) fail++;
   await new Promise(resolve => setTimeout(resolve, 300));
   await (await riskPage.$('main')).screenshot({ path: path.join(outDir, 'popup_suspect.png') });
   await riskPage.close();
@@ -328,6 +333,7 @@ try {
     heading: document.querySelector("h1")?.textContent,
     leave: document.getElementById("back")?.textContent,
     once: document.getElementById("go")?.textContent,
+    signals: Array.from(document.querySelectorAll('#signals-list li'), item => item.textContent),
   }));
   const inspectedUrl = new URL(page.url()).searchParams.get('url');
   const original = new URL(phish[0].url), inspected = inspectedUrl && new URL(inspectedUrl);
@@ -337,7 +343,7 @@ try {
   report.warning_page = sameTarget && warning.url === inspectedUrl ? warning : null;
   console.log("Trang cảnh báo:", JSON.stringify(warning));
   if (!report.warning_page || warning.lang !== locale || warning.heading !== labels.warning
-      || warning.leave !== labels.leave || warning.once !== labels.once) fail++;
+      || warning.leave !== labels.leave || warning.once !== labels.once || !warning.signals.includes(labels.signalIp)) fail++;
   report.warning_contrast = await checkTextContrast(page, '.target .label', '.target');
   await page.screenshot({ path: path.join(outDir, "warning_page.png"), fullPage: true });
 

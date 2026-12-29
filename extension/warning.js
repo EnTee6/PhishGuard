@@ -13,6 +13,7 @@ document.getElementById("url").textContent = target;
 document.getElementById("prob").textContent = formatPercent(p, 3);
 document.getElementById("bar").style.width = `${p * 100}%`;
 document.getElementById("threshold").textContent = warningThreshold > 0 ? formatPercent(warningThreshold, 3) : "—";
+if (safe && host) showUrlSignals(target);
 
 function showError(message) {
   const error = document.getElementById("error");
