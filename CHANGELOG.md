@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.3.0 — In development
+## [1.3.0](https://github.com/EnTee6/PhishGuard/releases/tag/v1.3.0)
 
 - Added bilingual explanations of observable URL properties to suspicious and high-risk results.
 - Added an on-device dashboard with check totals, warnings, suspicious badges, average inference time, and bundled model ID.
