@@ -13,11 +13,11 @@ const locale = process.argv[4] || "en";
 const labels = {
   en: { rescan: 'Scan again', toggle: 'Automatic phishing warnings', suspect: 'Suspicious',
     score: '99.0%', warning: 'This page may be phishing', leave: 'Leave this page',
-    once: 'Continue once', session: 'Continue for this session', badgeOff: 'OFF',
+    once: 'Continue once', session: 'Continue for this session', badgeOff: 'OFF', dashboard: 'Local activity dashboard',
     signalIp: 'The address uses an IP address, so there is no domain name to verify.' },
   vi: { rescan: 'Quét lại', toggle: 'Cảnh báo phishing tự động', suspect: 'Đáng ngờ',
     score: '99,0%', warning: 'Trang này có thể là phishing', leave: 'Rời trang này',
-    once: 'Tiếp tục một lần', session: 'Tiếp tục trong phiên', badgeOff: 'TẮT',
+    once: 'Tiếp tục một lần', session: 'Tiếp tục trong phiên', badgeOff: 'TẮT', dashboard: 'Bảng thống kê cục bộ',
     signalIp: 'Địa chỉ dùng IP nên không có tên miền để đối chiếu.' },
 }[locale];
 if (!labels) throw new Error("Locale must be en or vi");
@@ -278,9 +278,9 @@ try {
   report.suspect_badge = (await badge()) === '?' && riskPage.url() === suspect.url;
   if (!report.suspect_badge) fail++;
   await riskPage.setViewport({ width: 344, height: 420 });
-  await riskPage.evaluateOnNewDocument(url => {
-    chrome.tabs.query = async () => [{ url }];
-  }, suspect.url);
+  await riskPage.evaluateOnNewDocument((url, id) => {
+    chrome.tabs.query = async () => [{ url, id }];
+  }, suspect.url, tabId);
   await riskPage.goto(popupUrl);
   await riskPage.waitForSelector('#pill.suspect', { timeout: 5000 });
   report.risk_popup = await riskPage.evaluate(() => {
@@ -374,7 +374,7 @@ try {
   await page.click('#session');
   if (await page.$eval('#go', button => button.textContent) !== labels.session) fail++;
   await page.click('#go');
-  await new Promise(resolve => setTimeout(resolve, 500));
+  await page.waitForFunction(url => location.href === url, { timeout: 5000 }, inspectedUrl);
   const allow = await sw.evaluate(async () => (await chrome.storage.session.get("allow")).allow || {});
   report.allow_session = Boolean(allow[inspectedUrl]) && page.url() === inspectedUrl;
   if (!report.allow_session) fail++;
@@ -447,6 +447,40 @@ try {
     (await chrome.storage.session.get('health')).health === 'protected' && await chrome.action.getBadgeText({}) === '');
   if (!report.recovered) fail++;
   console.log('Recovered', report.recovered);
+
+  const dashboardTarget = browser.waitForTarget(target =>
+    target.url() === `chrome-extension://${id}/dashboard.html`, { timeout: 5000 });
+  await page.click('#dashboard-link');
+  const dashboard = await (await dashboardTarget).page();
+  await dashboard.bringToFront();
+  await dashboard.setViewport({ width: 940, height: 720 });
+  await dashboard.waitForFunction(() => {
+    const model = document.getElementById('model');
+    return /^[a-f0-9]{12}$/.test(model?.textContent) && !document.getElementById('reset').disabled;
+  }, { timeout: 5000 });
+  const statistics = await sw.evaluate(async () => (await chrome.storage.local.get('statistics')).statistics);
+  report.dashboard = await dashboard.evaluate(() => ({
+    title: document.querySelector('h2').textContent,
+    checks: Number(document.getElementById('checks').textContent),
+    warnings: Number(document.getElementById('warnings').textContent),
+    badges: Number(document.getElementById('badges').textContent),
+    average: document.getElementById('average').textContent,
+  }));
+  if (report.dashboard.title !== labels.dashboard || report.dashboard.checks !== statistics.checks
+      || report.dashboard.warnings !== statistics.warnings || report.dashboard.badges !== statistics.badges
+      || report.dashboard.checks < 3 || !report.dashboard.warnings || !report.dashboard.badges
+      || !report.dashboard.average.endsWith(' ms')
+      || Object.keys(statistics).sort().join(',') !== 'badges,checks,timedChecks,totalMs,warnings'
+      || !Object.values(statistics).every(Number.isFinite)) fail++;
+  await dashboard.screenshot({ path: path.join(outDir, 'dashboard.png'), fullPage: true });
+  dashboard.once('dialog', dialog => dialog.accept());
+  await dashboard.click('#reset');
+  await dashboard.waitForFunction(() => document.getElementById('checks').textContent === '0'
+    && document.getElementById('reset').disabled, { timeout: 5000 });
+  report.dashboard_reset = await sw.evaluate(async () => !(await chrome.storage.local.get('statistics')).statistics);
+  if (!report.dashboard_reset) fail++;
+  console.log('Dashboard', report.dashboard, 'Reset', report.dashboard_reset);
+  await dashboard.close();
   await page.close();
 } finally {
   if (edge) await edge.close();

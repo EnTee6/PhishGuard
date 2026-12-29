@@ -2,7 +2,9 @@
 const $ = (id) => document.getElementById(id);
 
 let currentUrl = "";
+let currentTabId;
 let scanning = false;
+const privatePopup = chrome.extension?.inIncognitoContext === true;
 
 function setPill(text, kind) {
   const el = $("pill");
@@ -90,7 +92,7 @@ async function scan() {
   $("signals").hidden = true;
 
   try {
-    const r = await chrome.runtime.sendMessage({ type: "scan", url: currentUrl });
+    const r = await chrome.runtime.sendMessage({ type: "scan", url: currentUrl, tabId: currentTabId });
     if (!r?.ok) {
       if (r?.error === "unsupported") showUnsupported();
       else showError();
@@ -124,25 +126,29 @@ async function scan() {
     scanning = false;
     $("rescan").disabled = false;
     $("rescan").textContent = t("popup_rescan");
+    if (privatePopup) await refreshStatus();
   }
 }
 
 async function refreshStatus() {
-  const { health = "loading", allow = {} } = await chrome.storage.session.get(["health", "allow"]);
+  const { health = "loading", allow = {} } = privatePopup
+    ? (await chrome.runtime.sendMessage({ type: "model-status" }).catch(() => ({ health: "degraded" }))) ?? {}
+    : await chrome.storage.session.get(["health", "allow"]);
   const state = $("enabled").checked ? health : "disabled";
   $("health").textContent = {
     loading: t("popup_loading"), protected: t("popup_protected"), degraded: t("popup_degraded"), disabled: t("popup_disabled"),
   }[state];
   $("health").className = state;
   $("retry").hidden = health !== "degraded";
-  $("revoke").hidden = !Object.keys(allow).length;
+  $("revoke").hidden = privatePopup || !Object.keys(allow).length;
 }
 
 async function init() {
+  $("dashboard-access").hidden = privatePopup;
   const { enabled = true } = await chrome.storage.local.get("enabled");
   $("enabled").checked = enabled;
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === "session" && (changes.health || changes.allow)) refreshStatus();
+    if (!privatePopup && area === "session" && (changes.health || changes.allow)) refreshStatus();
   });
   await refreshStatus();
   $("revoke").addEventListener("click", async () => {
@@ -184,6 +190,7 @@ async function init() {
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     currentUrl = tab?.url || "";
+    currentTabId = tab?.id;
   } catch {
     currentUrl = "";
   }

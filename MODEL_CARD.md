@@ -2,7 +2,7 @@
 
 | Field | Detail |
 | --- | --- |
-| Shipped model | Stacked URL classifier packaged in `outputs_export/`. v1.2.0 uses the same model files and warning threshold as v1.1.3. |
+| Shipped model | Stacked URL classifier packaged in `outputs_export/`. v1.2.0 and v1.3.0 use the same model files and warning threshold as v1.1.3. The dashboard model ID is derived from the bundled model files. |
 | Inputs | An HTTP(S) URL. The classifier derives 33 lexical URL features and hashed character 3–5 grams with 65,536 dimensions. It does not inspect page content. |
 | Architecture | XGBoost and Random Forest (ONNX), a linear SVM evaluated in JavaScript, and a logistic regression combiner. |
 | Intended use | On-device phishing triage and warnings for top-level browser navigation and manual URL checks. |

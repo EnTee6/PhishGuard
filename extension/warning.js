@@ -24,6 +24,7 @@ function showError(message) {
 const leave = document.getElementById("back");
 const session = document.getElementById("session");
 const go = document.getElementById("go");
+if (chrome.extension.inIncognitoContext) document.getElementById("session-option").hidden = true;
 leave.addEventListener("click", async () => {
   leave.disabled = true;
   go.disabled = true;

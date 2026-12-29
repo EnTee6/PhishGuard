@@ -173,3 +173,5 @@ footer { text-align: center; color: var(--muted); font-size: 10px; padding: 2px 
 #signals h2 { margin: 0; font-size: 13px; }
 .signal-list { margin: 6px 0; padding-inline-start: 19px; }
 .signal-list:empty { display: none; }
+.dashboard-link { text-align: center; margin: 10px 0 6px; }
+.dashboard-link a { color: var(--text); font-weight: 700; }

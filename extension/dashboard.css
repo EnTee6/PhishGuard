@@ -1,0 +1,18 @@
+body { width: auto; }
+.app { width: min(100%, 780px); margin: auto; padding: clamp(18px, 5vw, 44px); }
+.brand h1 { font-size: 20px; }
+.brand p { font-size: 13px; }
+h2 { margin: 26px 0 4px; font-size: clamp(23px, 4vw, 32px); }
+.message { font-size: 14px; }
+.stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.stats .card { margin: 0; padding: 16px; }
+dt { color: var(--muted); }
+dd { margin: 0; font-variant-numeric: tabular-nums; }
+.stats dd { margin-top: 4px; font-size: clamp(21px, 4vw, 32px); font-weight: 700; }
+.details { margin: 16px 0; }
+.details .base { margin: 0; padding: 7px 4px; }
+.details dd { color: var(--text); }
+.actions { display: flex; justify-content: flex-end; }
+.actions .btn { width: auto; }
+.actions .btn:disabled { cursor: default; }
+footer { margin-top: 18px; font-size: 11px; }

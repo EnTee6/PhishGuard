@@ -4,12 +4,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-function setup() {
+function setup({ incognito = false } = {}) {
   let navigate, remove, commit, navigationError, message, installed, enabled = true;
-  const session = { allow: {} }, badges = new Map();
+  const session = { allow: {} }, settings = {}, badges = new Map(), privateTabs = new Set();
   const frames = new Map(), pending = new Map(), updates = [];
   const event = { addListener() {} };
   const chrome = {
+    extension: { inIncognitoContext: incognito },
     i18n: { getMessage: key => key },
     runtime: {
       id: 'test', getURL: p => `chrome-extension://test/${p}`,
@@ -19,7 +20,11 @@ function setup() {
       onMessage: { addListener(fn) { message = fn; } },
     },
     storage: {
-      local: { get: async () => ({ enabled }) },
+      local: {
+        get: async () => ({ enabled, ...structuredClone(settings) }),
+        set: async values => Object.assign(settings, structuredClone(values)),
+        remove: async key => { delete settings[key]; },
+      },
       session: {
         get: async () => structuredClone(session),
         set: async values => Object.assign(session, structuredClone(values)),
@@ -32,6 +37,7 @@ function setup() {
     },
     offscreen: { closeDocument: async () => {} },
     tabs: {
+      get: async id => ({ incognito: privateTabs.has(id) }),
       query: async () => [...frames.keys()].map(id => ({ id })),
       onRemoved: { addListener(fn) { remove = fn; } },
       update: async (id, opts) => updates.push([id, opts.url]),
@@ -46,9 +52,9 @@ function setup() {
   vm.runInNewContext(fs.readFileSync(new URL('../extension/background.js', import.meta.url), 'utf8'),
     { chrome, console: { warn() {} }, URL, URLSearchParams, performance, setTimeout, clearTimeout });
   return {
-    pending, updates, frames, chrome, badges, session, installed,
-    send(msg, tabId = 1, target = msg.url) {
-      const url = chrome.runtime.getURL("warning.html?url=" + encodeURIComponent(target));
+    pending, updates, frames, chrome, badges, session, settings, installed, privateTabs,
+    send(msg, tabId = 1, target = msg.url, page = "warning.html?url=" + encodeURIComponent(target)) {
+      const url = chrome.runtime.getURL(page);
       return new Promise(resolve => message(msg, { id: 'test', tab: { id: tabId }, url, frameId: 0 }, resolve));
     },
     setEnabled(v) { enabled = v; },
@@ -59,7 +65,7 @@ function setup() {
       return result;
     },
     commit(url, tabId = 1) { frames.set(tabId, { url }); commit({ tabId, frameId: 0, url }); },
-    error(tabId = 1) { navigationError({ tabId, frameId: 0, url: frames.get(tabId)?.url }); },
+    error(tabId = 1, url = frames.get(tabId)?.url) { navigationError({ tabId, frameId: 0, url }); },
     close(tabId = 1) { frames.delete(tabId); remove(tabId); },
     resolve(url, phishing = true) { pending.get(url)({ ok: true, isPhishing: phishing, p: .999, threshold: .99 }); },
   };
@@ -317,4 +323,141 @@ test('a stale navigation cannot replace the degraded badge with a risk badge', a
   await stale;
   assert.equal(s.badges.get(1), null);
   assert.equal(s.badges.get(undefined), '!');
+});
+
+test('statistics serialize concurrent checks and keep only numeric totals', async () => {
+  const s = setup();
+  s.chrome.runtime.sendMessage = async ({ url }) => url === A
+    ? { ok: true, p: .999, isPhishing: true, threshold: .993, ms: 3 }
+    : { ok: true, p: .95, isPhishing: false, ms: 6 };
+  const [, , manual] = await Promise.all([
+    s.start(A, 1), s.start(B, 2), s.send({ type: 'scan', url: A, tabId: 3 }),
+  ]);
+  assert.equal(manual.ok, true);
+  assert.equal(s.updates.length, 1);
+  assert.equal(s.badges.get(2), '?');
+  assert.equal(s.settings.statistics.warnings, 0);
+  s.commit(s.updates[0][1]);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(s.settings.statistics, { checks: 3, warnings: 1, badges: 1, timedChecks: 3, totalMs: 12 });
+});
+
+test('private, exempt, failed and warmup checks do not persist statistics', async () => {
+  const s = setup();
+  s.privateTabs.add(1);
+  s.chrome.runtime.sendMessage = async () => ({ ok: true, p: .15, isPhishing: false, ms: 3 });
+  await s.installed();
+  await Promise.all([
+    s.start(A, 1), s.send({ type: 'scan', url: A, tabId: 1 }),
+    s.start('http://localhost/', 2), s.send({ type: 'scan', url: 'chrome://settings/', tabId: 2 }),
+  ]);
+  s.session.allow[A] = Date.now();
+  await s.start(A, 2);
+  s.chrome.runtime.sendMessage = async () => ({ ok: false, error: 'Missing model' });
+  assert.equal((await s.send({ type: 'scan', url: B, tabId: 2 })).ok, false);
+  assert.equal(s.settings.statistics, undefined);
+});
+
+test('reset clears only dashboard statistics', async () => {
+  const s = setup();
+  s.session.allow[B] = Date.now();
+  s.chrome.runtime.sendMessage = async () => ({ ok: true, p: .15, isPhishing: false, ms: 4 });
+  await s.start(A);
+  assert.equal(s.settings.statistics.checks, 1);
+  assert.equal((await s.send({ type: 'reset-statistics' }, 1, '', 'dashboard.html')).ok, true);
+  assert.equal(s.settings.statistics, undefined);
+  assert.ok(s.session.allow[B]);
+  assert.equal(s.session.health, 'protected');
+});
+
+test('statistics count a requested warning only when its page commits in the original tab', async () => {
+  const s = setup();
+  s.chrome.runtime.sendMessage = async () => ({ ok: true, isPhishing: true, p: .999, threshold: .993, ms: 3 });
+  await s.start(A);
+  const warningUrl = s.updates[0][1];
+  s.commit(warningUrl, 2);
+  assert.equal(s.settings.statistics.warnings, 0);
+  s.commit(warningUrl);
+  s.commit(warningUrl);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(s.settings.statistics.warnings, 1);
+  assert.equal(s.settings.statistics.checks, 1);
+});
+
+for (const interruption of ["failed warning", "another navigation", "closed tab"]) {
+  test(`statistics ignore a warning interrupted by ${interruption}`, async () => {
+    const s = setup();
+    s.chrome.runtime.sendMessage = async () => ({ ok: true, isPhishing: true, p: .999, threshold: .993, ms: 3 });
+    await s.start(A);
+    const warningUrl = s.updates[0][1];
+    if (interruption === "failed warning") s.error(1, warningUrl);
+    if (interruption === "another navigation") await s.start("about:blank");
+    if (interruption === "closed tab") s.close();
+    s.commit(warningUrl);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(s.settings.statistics.warnings, 0);
+    assert.equal(s.settings.statistics.checks, 1);
+  });
+}
+
+test('reset discards older checks awaiting tab context and older pending warnings', async () => {
+  const s = setup();
+  let releaseTab, received;
+  const lookup = new Promise(resolve => { received = resolve; });
+  const getTab = s.chrome.tabs.get;
+  s.chrome.tabs.get = id => id === 2 ? new Promise(resolve => {
+    releaseTab = resolve;
+    received();
+  }) : getTab(id);
+  s.chrome.runtime.sendMessage = async () => ({ ok: true, isPhishing: true, p: .999, threshold: .993, ms: 3 });
+  await s.start(A);
+  const warningUrl = s.updates[0][1];
+  const oldScan = s.send({ type: 'scan', url: B, tabId: 2 });
+  await lookup;
+  assert.ok((await s.send({ type: 'reset-statistics' }, 1, '', 'dashboard.html')).ok);
+  s.commit(warningUrl);
+  releaseTab({ incognito: false });
+  assert.ok((await oldScan).ok);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(s.settings.statistics, undefined);
+
+  await s.start(B);
+  assert.equal(s.settings.statistics.checks, 1);
+  assert.equal(s.settings.statistics.warnings, 0);
+});
+
+test('a completed check keeps its captured tab context if the tab closes during inference', async () => {
+  const s = setup();
+  for (const incognito of [false, true]) {
+    let closed = false;
+    s.chrome.tabs.get = async () => {
+      if (closed) throw new Error('Tab already closed');
+      return { incognito };
+    };
+    s.pending.clear();
+    const scan = s.send({ type: 'scan', url: A, tabId: 1 });
+    await waitPending(s, A);
+    closed = true;
+    s.resolve(A, false);
+    assert.ok((await scan).ok);
+    assert.equal(s.settings.statistics.checks, 1);
+  }
+});
+
+test('the private worker ignores regular exceptions and does not write shared session state', async () => {
+  const s = setup({ incognito: true });
+  s.session.allow[A] = Date.now();
+  s.session.health = "degraded";
+  s.chrome.runtime.sendMessage = async () => ({ ok: true, isPhishing: true, p: .999, threshold: .993, ms: 3 });
+  await s.installed();
+  await s.start(A);
+  assert.equal(s.updates.length, 1);
+  assert.equal((await s.send({ type: 'allow-session', url: B })).ok, false);
+  assert.equal((await s.send({ type: 'revoke-session' })).ok, false);
+  assert.ok(s.session.allow[A]);
+  assert.equal(s.session.allow[B], undefined);
+  assert.equal(s.session.warmup_ms, undefined);
+  assert.equal(s.session.health, "degraded");
+  assert.equal((await s.send({ type: 'model-status' })).health, "protected");
+  assert.equal(s.settings.statistics, undefined);
 });

@@ -29,6 +29,48 @@
   "signal_port": {
     "message": "The address uses a non-default port."
   },
+  "dashboard_title": {
+    "message": "Local activity dashboard"
+  },
+  "dashboard_scope": {
+    "message": "Totals include successful checks from regular windows since the last reset. The dashboard stores no URLs or browsing history."
+  },
+  "dashboard_private": {
+    "message": "The activity dashboard is available in regular browser windows."
+  },
+  "dashboard_checks": {
+    "message": "URL checks"
+  },
+  "dashboard_warnings": {
+    "message": "Warning pages opened"
+  },
+  "dashboard_badges": {
+    "message": "Suspicious badges shown"
+  },
+  "dashboard_latency": {
+    "message": "Average inference time"
+  },
+  "dashboard_model": {
+    "message": "Bundled model ID"
+  },
+  "dashboard_exceptions": {
+    "message": "Active session exceptions"
+  },
+  "dashboard_reset": {
+    "message": "Clear statistics"
+  },
+  "dashboard_reset_confirm": {
+    "message": "Clear the local activity totals?"
+  },
+  "dashboard_reset_done": {
+    "message": "Local statistics cleared."
+  },
+  "dashboard_reset_error": {
+    "message": "Could not clear local statistics. Try again."
+  },
+  "dashboard_read_error": {
+    "message": "Could not load the local dashboard. Reopen it to try again."
+  },
   "ui_language": {
     "message": "en"
   },

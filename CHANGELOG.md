@@ -1,6 +1,14 @@
 # Changelog
 
-## 1.2.0 — In development
+## 1.3.0 — In development
+
+- Added bilingual explanations of observable URL properties to suspicious and high-risk results.
+- Added an on-device dashboard with check totals, warnings, suspicious badges, average inference time, and bundled model ID.
+- Kept dashboard data in local browser storage with a reset control. The dashboard records totals without URLs and skips private-window checks.
+- Counted warning pages only after navigation commits, kept pre-reset checks out of cleared totals, and ignored empty hostname labels in signal descriptions.
+- Restored warnings in opt-in incognito windows. Private windows offer one-time exceptions and leave regular statistics and session exceptions untouched.
+
+## [1.2.0](https://github.com/EnTee6/PhishGuard/releases/tag/v1.2.0)
 
 - Added English and Vietnamese browser UI, localized extension metadata, and localized number formatting.
 - Added bilingual installation and usage documentation, a privacy policy, contribution and security reporting guides, a model card, issue and pull request templates, and Chrome Web Store preparation materials.

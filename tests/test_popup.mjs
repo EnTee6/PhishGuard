@@ -17,7 +17,7 @@ test('both locale catalogs cover the manifest and UI message keys', () => {
   const manifest = fs.readFileSync(new URL('../extension/manifest.json', import.meta.url), 'utf8');
   const referenced = new Set(['ui_language']);
   for (const [, key] of manifest.matchAll(/__MSG_(\w+)__/g)) referenced.add(key);
-  for (const name of ['popup', 'warning']) {
+  for (const name of ['popup', 'warning', 'dashboard']) {
     const file = ext => fs.readFileSync(new URL(`../extension/${name}.${ext}`, import.meta.url), 'utf8');
     for (const [, key] of file('html').matchAll(/data-i18n(?:-[a-z-]+)?="(\w+)"/g)) referenced.add(key);
     for (const [, key] of file('js').matchAll(/\bt\("(\w+)"\)/g)) referenced.add(key);

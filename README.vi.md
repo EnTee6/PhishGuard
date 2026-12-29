@@ -49,6 +49,17 @@ Tiện ích dùng tiếng Việt khi trình duyệt đặt tiếng Việt. Giao 
 
 Khi thấy dấu `!`, tiện ích không thể chấm điểm sau một lần thử lại. Mở popup và chọn **Tải lại mô hình**. Nhãn `TẮT` cho biết người dùng đã tắt cảnh báo tự động.
 
+### Trải nghiệm trước v1.3.0
+
+Bạn có thể build mã nguồn hiện tại để thử phiên bản tiếp theo. Gói ZIP ở phần cài đặt bên dưới vẫn là bản v1.2.0 đã phát hành.
+
+- Khi URL bị đánh giá đáng ngờ hoặc rủi ro cao, tiện ích mô tả các dấu hiệu quan sát được, chẳng hạn dùng địa chỉ IP làm máy chủ hoặc mã hóa ký tự trong đường dẫn hay truy vấn. Các dấu hiệu này mô tả cấu trúc URL và không định lượng đóng góp của từng dấu hiệu vào điểm mô hình.
+- Mở **Bảng thống kê cục bộ** từ popup để xem tổng lượt kiểm tra thành công, số trang cảnh báo đã mở và số lần hiện dấu đáng ngờ. Bảng còn hiển thị thời gian suy luận trung bình, trạng thái bảo vệ, mã mô hình và số ngoại lệ đang dùng trong phiên.
+
+Số liệu tính theo lượt chấm điểm, gồm kiểm tra tự động và thủ công. Một URL có thể được kiểm tra nhiều lần. Cảnh báo chỉ được đếm khi trình duyệt xác nhận đã chuyển sang trang cảnh báo. Tiện ích giữ số liệu tổng hợp qua các lần khởi động và bỏ qua cửa sổ ẩn danh. **Xóa số liệu thống kê** đặt lại bộ đếm và loại bỏ các lượt kiểm tra đang chạy. Xem [chính sách riêng tư](PRIVACY.md#tiếng-việt).
+
+Khi bạn cho phép PhishGuard chạy trong cửa sổ ẩn danh, tiện ích hỗ trợ kiểm tra thủ công và cảnh báo tự động tại đó. Cửa sổ ẩn danh chỉ có lựa chọn **Tiếp tục một lần**. Ngoại lệ cả phiên và bảng thống kê chỉ có ở cửa sổ thông thường.
+
 ---
 
 ## Tải và cài đặt nhanh
@@ -121,10 +132,12 @@ npm run test:e2e -- chrome extension en
 npm run test:e2e -- chrome extension vi
 npm run test:e2e -- edge extension en
 npm run test:e2e -- edge extension vi
+npm run test:e2e:incognito -- chrome extension
+npm run test:e2e:incognito -- edge extension
 ```
 
 * E2E sử dụng profile tạm và đáp ứng yêu cầu của tab bằng HTML cục bộ (không tải trang đích).
-* Với **Edge**, cài [Microsoft Edge WebDriver](https://developer.microsoft.com/en-us/microsoft-edge/tools/webdriver/) khớp phiên bản trình duyệt rồi thêm vào `PATH` hoặc đặt biến môi trường `PHISHGUARD_EDGE_DRIVER`.
+* Bộ E2E cửa sổ thông thường trên **Edge** cần [Microsoft Edge WebDriver](https://developer.microsoft.com/en-us/microsoft-edge/tools/webdriver/) khớp phiên bản trình duyệt trên `PATH` hoặc trong `PHISHGUARD_EDGE_DRIVER`. Bộ kiểm thử ẩn danh bật quyền chạy ẩn danh trong một hồ sơ thử nghiệm riêng.
 * Đặt `PHISHGUARD_BROWSER_PATH` nếu trình duyệt cài ở đường dẫn khác. Các mẫu parity công khai do nhóm tạo cùng một số trang chủ công cộng.
 
 ---

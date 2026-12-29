@@ -2,6 +2,7 @@
 // Chỉ điều phối: bắt điều hướng, nhờ offscreen document suy luận (ORT-Web không chạy được trong service worker).
 
 const OFFSCREEN_URL = "offscreen.html";
+const privateContext = chrome.extension?.inIncognitoContext === true;
 let creating = null;
 
 // Host nội bộ: không cảnh báo để tránh chặn nhầm trang phát triển.
@@ -104,7 +105,7 @@ async function isEnabled() {
 async function setHealth(state) {
   if (health === state) return;
   health = state;
-  await chrome.storage.session.set({ health });
+  if (!privateContext) await chrome.storage.session.set({ health });
   await updateBadge();
 }
 
@@ -135,7 +136,7 @@ async function warmup(force = false) {
     await updateBadge();
     if (!force && !(await isEnabled())) return;
     await predict("https://example.com/");
-    if (!Number.isFinite((await chrome.storage.session.get("warmup_ms")).warmup_ms)) {
+    if (!privateContext && !Number.isFinite((await chrome.storage.session.get("warmup_ms")).warmup_ms)) {
       await chrome.storage.session.set({ warmup_ms: performance.now() - t });
     }
     return { ok: true };
@@ -155,6 +156,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
 });
 
 async function isAllowed(url) {
+  if (privateContext) return false;
   const { allow = {} } = await chrome.storage.session.get("allow");
   return Boolean(allow[url]);
 }
@@ -171,15 +173,52 @@ function updateSessionExceptions(change, sendResponse) {
   return true;
 }
 
+let statisticsWrites = Promise.resolve();
+let statisticsEpoch = 0;
+function queueStatisticsWrite(change) {
+  const write = statisticsWrites.then(change);
+  statisticsWrites = write.catch(() => {});
+  return write;
+}
+
+function startStatisticsCheck(tabId) {
+  if (privateContext || !Number.isInteger(tabId) || tabId < 0) return;
+  // Capture the profile before inference, even if the tab closes before the result.
+  const regular = chrome.tabs.get(tabId).then(tab => tab.incognito === false, () => false);
+  return { epoch: statisticsEpoch, regular };
+}
+
+async function recordStatistic(check, event, ms) {
+  if (!check || !(await check.regular)) return;
+  await queueStatisticsWrite(async () => {
+    // A lookup or result that started before reset can finish after the reset write.
+    if (check.epoch !== statisticsEpoch) return;
+    const { statistics = {} } = await chrome.storage.local.get("statistics");
+    const timed = event === "check" && Number.isFinite(ms) && ms >= 0;
+    await chrome.storage.local.set({ statistics: {
+      checks: (statistics.checks ?? 0) + Number(event === "check"),
+      warnings: (statistics.warnings ?? 0) + Number(event === "warning"),
+      badges: (statistics.badges ?? 0) + Number(event === "badge"),
+      timedChecks: (statistics.timedChecks ?? 0) + Number(timed),
+      totalMs: (statistics.totalMs ?? 0) + (timed ? ms : 0),
+    } });
+  }).catch(error => console.warn("PhishGuard: could not record statistics", error));
+}
+
 const navigation = new Map();
 const once = new Map();
+const pendingWarnings = new Map();
 chrome.tabs.onRemoved.addListener((tabId) => {
   once.delete(tabId);
+  pendingWarnings.delete(tabId);
   navigation.get(tabId)?.finish(false);
   navigation.delete(tabId);
 });
 chrome.webNavigation.onCommitted.addListener((d) => {
   if (d.frameId !== 0) return;
+  const warning = pendingWarnings.get(d.tabId);
+  pendingWarnings.delete(d.tabId);
+  if (warning?.url === d.url) recordStatistic(warning.check, "warning");
   const current = navigation.get(d.tabId);
   clearBadge(d.tabId);
   current?.finish(current.url === d.url);
@@ -187,12 +226,15 @@ chrome.webNavigation.onCommitted.addListener((d) => {
   if (current && current.url !== d.url && /^https?:/i.test(d.url)) handleNavigation(d, true);
 });
 chrome.webNavigation.onErrorOccurred.addListener((d) => {
+  if (d.frameId !== 0) return;
+  if (pendingWarnings.get(d.tabId)?.url === d.url) pendingWarnings.delete(d.tabId);
   const current = navigation.get(d.tabId);
-  if (d.frameId === 0 && current?.url === d.url) current.finish(false);
+  if (current?.url === d.url) current.finish(false);
 });
 
 async function handleNavigation(d, alreadyCommitted = false) {
   if (d.frameId !== 0) return;
+  if (pendingWarnings.get(d.tabId)?.url !== d.url) pendingWarnings.delete(d.tabId);
   navigation.get(d.tabId)?.finish(false);
   const current = { url: d.url };
   const committed = new Promise(resolve => { current.finish = resolve; });
@@ -203,10 +245,13 @@ async function handleNavigation(d, alreadyCommitted = false) {
   if (grant?.url === d.url && grant.until > Date.now()) return;
   if (!/^https?:/i.test(d.url)) return;
   if (isLocalHost(d.url)) return;
+  let checkWrite;
   try {
     if (!(await isEnabled())) return;
     if (await isAllowed(d.url)) return;
+    const check = startStatisticsCheck(d.tabId);
     const r = await predict(d.url);
+    checkWrite = recordStatistic(check, "check", r.ms);
     if (r.isPhishing || r.p >= 0.9) {
       if (navigation.get(d.tabId) !== current || !(await committed)) return;
       if (!(await isEnabled()) || await isAllowed(d.url)) return;
@@ -215,13 +260,23 @@ async function handleNavigation(d, alreadyCommitted = false) {
       if (navigation.get(d.tabId) !== current || frame?.url !== d.url || r.generation !== generation) return;
       if (!r.isPhishing) {
         await chrome.action.setBadgeText({ tabId: d.tabId, text: "?" });
+        await recordStatistic(check, "badge");
         return;
       }
       const q = new URLSearchParams({ url: d.url, p: r.p, t: r.threshold });
-      await chrome.tabs.update(d.tabId, { url: chrome.runtime.getURL(`warning.html?${q}`) });
+      const warning = { url: chrome.runtime.getURL(`warning.html?${q}`), check };
+      pendingWarnings.set(d.tabId, warning);
+      try {
+        await chrome.tabs.update(d.tabId, { url: warning.url });
+      } catch (error) {
+        if (pendingWarnings.get(d.tabId) === warning) pendingWarnings.delete(d.tabId);
+        throw error;
+      }
     }
   } catch (e) {
     console.warn("PhishGuard: lỗi khi kiểm tra", e); // lỗi -> cho phép đi tiếp, không chặn nhầm
+  } finally {
+    await checkWrite;
   }
 }
 chrome.webNavigation.onBeforeNavigate.addListener(d => handleNavigation(d));
@@ -235,8 +290,28 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 
+  if (msg?.type === "model-status") {
+    sendResponse({ health });
+    return;
+  }
+
   if (msg?.type === "revoke-session") {
+    if (privateContext) {
+      sendResponse({ ok: false, error: "session-unavailable-in-incognito" });
+      return;
+    }
     return updateSessionExceptions(() => chrome.storage.session.remove("allow"), sendResponse);
+  }
+
+  if (msg?.type === "reset-statistics" && !privateContext && sender.url === chrome.runtime.getURL("dashboard.html")) {
+    queueStatisticsWrite(async () => {
+      await chrome.storage.local.remove("statistics");
+      statisticsEpoch++;
+    }).then(
+      () => sendResponse({ ok: true }),
+      () => sendResponse({ ok: false }),
+    );
+    return true;
   }
 
   if (msg?.type === "scan") {
@@ -247,8 +322,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         } else if (isLocalHost(msg.url)) {
           sendResponse({ ok: true, p: 0, isPhishing: false, local: true, ms: 0, threshold: null, base: {} });
         } else {
+          const check = startStatisticsCheck(msg.tabId);
           const r = await predict(msg.url);
-          sendResponse(r || { ok: false, error: "no-response" });
+          await recordStatistic(check, "check", r.ms);
+          sendResponse(r);
         }
       } catch (e) {
         sendResponse({ ok: false, error: String(e) });
@@ -266,6 +343,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg.type === "allow-once") {
     once.set(sender.tab.id, { url: msg.url, until: Date.now() + 10000 });
     sendResponse({ ok: true });
+    return;
+  }
+  if (privateContext) {
+    sendResponse({ ok: false, error: "session-unavailable-in-incognito" });
     return;
   }
   return updateSessionExceptions(async () => {

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n="dashboard_title">PhishGuard</title>
+<link rel="stylesheet" href="popup.css">
+<link rel="stylesheet" href="dashboard.css">
+<main class="app">
+  <header class="head">
+    <img class="logo" src="icons/icon48.png" alt="">
+    <div class="brand">
+      <h1>PhishGuard</h1>
+      <p id="health" role="status" data-i18n="popup_loading"></p>
+    </div>
+  </header>
+
+  <h2 data-i18n="dashboard_title"></h2>
+  <p class="message" id="dashboard-private" data-i18n="dashboard_private" hidden></p>
+  <div id="dashboard-content" hidden>
+    <p class="message" data-i18n="dashboard_scope"></p>
+    <dl class="stats">
+      <div class="card"><dt data-i18n="dashboard_checks"></dt><dd id="checks">—</dd></div>
+      <div class="card"><dt data-i18n="dashboard_warnings"></dt><dd id="warnings">—</dd></div>
+      <div class="card"><dt data-i18n="dashboard_badges"></dt><dd id="badges">—</dd></div>
+      <div class="card"><dt data-i18n="dashboard_latency"></dt><dd id="average">—</dd></div>
+    </dl>
+
+    <dl class="card details">
+      <div class="base"><dt data-i18n="dashboard_model"></dt><dd id="model">—</dd></div>
+      <div class="base"><dt data-i18n="dashboard_exceptions"></dt><dd id="exceptions">—</dd></div>
+    </dl>
+
+    <div class="actions">
+      <button id="reset" class="btn" type="button" disabled data-i18n="dashboard_reset"></button>
+    </div>
+    <p class="message" id="dashboard-message" role="status"></p>
+  </div>
+  <footer data-i18n="popup_privacy"></footer>
+</main>
+<script src="i18n.js"></script>
+<script src="dashboard.js"></script>

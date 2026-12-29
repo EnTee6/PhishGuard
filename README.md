@@ -44,6 +44,17 @@ A risk score ranks URLs. A score of 99% does not establish a 99% chance of phish
 
 A `!` badge means the model failed after a retry. Open the popup and use **Reload model**. An `OFF` badge indicates that automatic warnings are off.
 
+### v1.3.0 preview
+
+Build the current source to try the next version. The download above remains the published v1.2.0 ZIP.
+
+- Suspicious and high-risk results show observable URL properties, such as an IP address as the host or percent-encoded text in the path or query. These explain the URL structure. They do not measure how much each property contributed to the model score.
+- Open **Local activity dashboard** from the popup to see totals for successful checks, warning pages opened, and suspicious badges shown. The dashboard also shows average inference time, current protection status, the bundled model ID, and the number of active session exceptions.
+
+The extension counts completed scores from regular browsing, including automatic and manual checks. Several checks can target the same URL. A warning counts once the browser commits navigation to its warning page. The dashboard stores totals locally across restarts and skips private windows. **Clear statistics** resets the counters and excludes checks already underway. See the [privacy policy](PRIVACY.md).
+
+If you explicitly allow PhishGuard in a private window, automatic warnings and manual checks are available there. Private windows offer **Continue once**. Session exceptions and the dashboard are available in regular windows.
+
 ## Model and evaluation
 
 PhishGuard combines XGBoost and Random Forest on 33 lexical URL features with a linear SVM on hashed character 3–5 grams. Logistic regression combines the three outputs. ONNX Runtime Web runs the tree models via WebAssembly, and the extension evaluates the SVM in JavaScript.
@@ -79,9 +90,11 @@ npm run test:e2e -- chrome extension en
 npm run test:e2e -- chrome extension vi
 npm run test:e2e -- edge extension en
 npm run test:e2e -- edge extension vi
+npm run test:e2e:incognito -- chrome extension
+npm run test:e2e:incognito -- edge extension
 ```
 
-Set `PHISHGUARD_BROWSER_PATH` for a browser installed outside the default Windows path. For Edge, use a matching [Edge WebDriver](https://developer.microsoft.com/en-us/microsoft-edge/tools/webdriver/) on `PATH` or set `PHISHGUARD_EDGE_DRIVER`.
+Set `PHISHGUARD_BROWSER_PATH` for a browser installed outside the default Windows path. The regular Edge E2E suite uses a matching [Edge WebDriver](https://developer.microsoft.com/en-us/microsoft-edge/tools/webdriver/) on `PATH` or in `PHISHGUARD_EDGE_DRIVER`. The separate incognito suite enables incognito access in a temporary test profile.
 
 ## Reproduce the experiments
 

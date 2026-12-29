@@ -29,6 +29,48 @@
   "signal_port": {
     "message": "Địa chỉ dùng cổng khác cổng mặc định."
   },
+  "dashboard_title": {
+    "message": "Bảng thống kê cục bộ"
+  },
+  "dashboard_scope": {
+    "message": "Số liệu tính các lượt kiểm tra thành công ở cửa sổ thông thường kể từ lần xóa gần nhất. Bảng thống kê không lưu URL hay lịch sử duyệt web."
+  },
+  "dashboard_private": {
+    "message": "Bảng thống kê chỉ có trong cửa sổ duyệt web thông thường."
+  },
+  "dashboard_checks": {
+    "message": "Lượt kiểm tra URL"
+  },
+  "dashboard_warnings": {
+    "message": "Trang cảnh báo đã mở"
+  },
+  "dashboard_badges": {
+    "message": "Lượt hiện dấu đáng ngờ"
+  },
+  "dashboard_latency": {
+    "message": "Thời gian suy luận trung bình"
+  },
+  "dashboard_model": {
+    "message": "Mã mô hình đóng gói"
+  },
+  "dashboard_exceptions": {
+    "message": "Ngoại lệ đang dùng trong phiên"
+  },
+  "dashboard_reset": {
+    "message": "Xóa số liệu thống kê"
+  },
+  "dashboard_reset_confirm": {
+    "message": "Xóa toàn bộ số liệu thống kê cục bộ?"
+  },
+  "dashboard_reset_done": {
+    "message": "Đã xóa số liệu thống kê cục bộ."
+  },
+  "dashboard_reset_error": {
+    "message": "Không thể xóa số liệu thống kê cục bộ. Hãy thử lại."
+  },
+  "dashboard_read_error": {
+    "message": "Không thể tải bảng thống kê. Hãy mở lại để thử lại."
+  },
   "ui_language": {
     "message": "vi"
   },

@@ -84,6 +84,7 @@
 
   .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .session { display: block; margin: 12px 0; font-size: 13px; }
+  .session[hidden] { display: none; }
   #error { color: var(--red); }
   button {
     font: inherit;
@@ -150,7 +151,7 @@
     <button id="back" type="button" data-i18n="warning_leave"></button>
     <button id="go" type="button" data-i18n="warning_continue_once"></button>
   </div>
-  <label class="session"><input id="session" type="checkbox" autocomplete="off"> <span data-i18n="warning_session_scope"></span></label>
+  <label class="session" id="session-option"><input id="session" type="checkbox" autocomplete="off"> <span data-i18n="warning_session_scope"></span></label>
   <p id="error" role="alert" hidden></p>
   <div class="copy-row"><button id="copy" type="button" data-i18n="warning_copy"></button></div>
 
