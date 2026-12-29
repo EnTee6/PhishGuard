@@ -1,5 +1,6 @@
 {
   "name": "phishguard",
+  "version": "1.4.0",
   "type": "module",
   "private": true,
   "exports": "./sdk/index.js",
@@ -15,6 +16,7 @@
     "test:e2e": "node tests/e2e_extension.mjs",
     "test:e2e:incognito": "node tests/e2e_incognito.mjs",
     "scan": "node cli/scan.mjs",
+    "benchmark:temporal": "python benchmark_temporal.py",
     "test": "npm run test:background && npm run test:popup && npm run test:sdk && npm run test:parity && npm run test:onnx && npm run test:popular"
   },
   "dependencies": {

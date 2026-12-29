@@ -5,6 +5,7 @@
 import fs from "fs";
 import path from "path";
 import puppeteer from "puppeteer-core";
+import { PhishGuard } from "phishguard";
 import { launchEdge } from "./launch_edge.mjs";
 
 const which = process.argv[2] || "chrome";
@@ -198,37 +199,62 @@ try {
   report.p99_ms = q(0.99);
   console.log(`Suy luận trong offscreen (ms): p50=${report.p50_ms.toFixed(2)} p95=${report.p95_ms.toFixed(2)}`);
 
+  const variant = "https://EXAMPLE.test:443/docs/../readme";
+  const normalizedUrl = new URL(variant).href;
+  const sdk = await PhishGuard.load();
+  const sdkResult = await sdk.scan(variant);
+  const browserResult = await sw.evaluate(url =>
+    chrome.runtime.sendMessage({ target: "offscreen", type: "predict", url }), normalizedUrl);
+  report.sdk_url_parity = validPrediction(browserResult)
+    && Math.abs(sdkResult.score - browserResult.p) < 1e-4
+    && sdkResult.threshold === browserResult.threshold && sdkResult.isPhishing === browserResult.isPhishing;
+  if (!report.sdk_url_parity) fail++;
+
+  // Complete each benign navigation and observe its automatic check before opening the next tab.
+  const readChecks = () => sw.evaluate(async () =>
+    (await chrome.storage.local.get("statistics")).statistics?.checks ?? 0);
+  let expectedChecks = await readChecks();
+  for (const c of legit.slice(0, 3)) {
+    const page = await offlinePage(browser);
+    const destination = new URL(c.url).href;
+    const response = await page.goto(destination, { waitUntil: "domcontentloaded", timeout: 15000 });
+    if (!response?.ok() || response.url() !== destination) {
+      throw new Error(`Không tải được trang kiểm thử ${destination}`);
+    }
+    expectedChecks++;
+    const deadline = performance.now() + 5000;
+    let checks = await readChecks();
+    while (checks < expectedChecks && performance.now() < deadline) {
+      await new Promise(resolve => setTimeout(resolve, 50));
+      checks = await readChecks();
+    }
+    const allowed = checks === expectedChecks && page.url() === destination;
+    console.log(allowed ? "CHO QUA ✔" : "KIỂM TRA TRANG LÀNH THẤT BẠI ✘", destination, "->", page.url());
+    if (allowed) report.legit_allowed++; else fail++;
+    await page.close();
+  }
+  report.legit_total = 3;
 
   // điều hướng thật
   for (const c of phish.slice(0, 3)) {
     const page = await offlinePage(browser);
     await page.goto(c.url, { waitUntil: "domcontentloaded", timeout: 15000 }).catch(() => {});
-    await new Promise((r) => setTimeout(r, 500));
+    await page.waitForSelector("#back", { timeout: 5000 });
     const blocked = page.url().startsWith(`chrome-extension://${id}/warning.html`);
     console.log(blocked ? "CHẶN ✔" : "KHÔNG CHẶN ✘", c.url.slice(0, 80));
     if (blocked) report.phish_blocked++; else fail++;
     await page.close();
   }
-  for (const c of legit.slice(0, 3)) {
-    const page = await offlinePage(browser);
-    await page.goto(c.url, { waitUntil: "domcontentloaded", timeout: 15000 }).catch(() => {});
-    await new Promise((r) => setTimeout(r, 500));
-    const blocked = page.url().startsWith(`chrome-extension://${id}/`);
-    console.log(blocked ? "CHẶN NHẦM ✘" : "CHO QUA ✔", c.url.slice(0, 80), "->", page.url().slice(0, 100));
-    if (blocked) fail++; else report.legit_allowed++;
-    await page.close();
-  }
   report.phish_total = 3;
-  report.legit_total = 3;
 
   // host nội bộ không bị cảnh báo
   const localPage = await offlinePage(browser);
-  await localPage.goto("http://localhost:3000/", { waitUntil: "domcontentloaded", timeout: 5000 }).catch(() => {});
+  const localUrl = "http://localhost:3000/";
+  const localResponse = await localPage.goto(localUrl, { waitUntil: "domcontentloaded", timeout: 5000 });
   await new Promise((r) => setTimeout(r, 300));
-  const localBlocked = localPage.url().startsWith(`chrome-extension://${id}/`);
-  report.local_allowed = !localBlocked;
-  console.log(localBlocked ? "CHẶN LOCAL ✘" : "CHO QUA LOCAL ✔", localPage.url());
-  if (localBlocked) fail++;
+  report.local_allowed = localResponse?.ok() === true && localPage.url() === localUrl;
+  console.log(report.local_allowed ? "CHO QUA LOCAL ✔" : "KIỂM TRA LOCAL THẤT BẠI ✘", localPage.url());
+  if (!report.local_allowed) fail++;
   await localPage.close();
 
   // Giữ kết quả suy luận A, chuyển sang trang nội bộ B rồi mới trả A.
@@ -325,7 +351,7 @@ try {
   const page = await offlinePage(browser);
   await page.setViewport({ width: 1280, height: 800 });
   await page.goto(phish[0].url, { waitUntil: "domcontentloaded", timeout: 15000 }).catch(() => {});
-  await new Promise((r) => setTimeout(r, 500));
+  await page.waitForSelector("#back", { timeout: 5000 });
   const warning = await page.evaluate(() => ({
     url: document.getElementById("url")?.textContent,
     prob: document.getElementById("prob")?.textContent,

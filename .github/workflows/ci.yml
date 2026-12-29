@@ -68,3 +68,6 @@ jobs:
 
       - name: Run export cache tests
         run: python -I tests/test_export_cache.py
+
+      - name: Test temporal benchmark
+        run: python -I tests/test_benchmark_temporal.py

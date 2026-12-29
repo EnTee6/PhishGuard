@@ -2,7 +2,7 @@
 
 | Field | Detail |
 | --- | --- |
-| Shipped model | Stacked URL classifier packaged in `outputs_export/`. v1.2.0 and v1.3.0 use the same model files and warning threshold as v1.1.3. The dashboard model ID is derived from the bundled model files. |
+| Shipped model | Stacked URL classifier packaged in `outputs_export/`. v1.2.0, v1.3.0, and v1.4.0 use the same model files and warning threshold as v1.1.3. The dashboard model ID is derived from the bundled model files. |
 | Inputs | An HTTP(S) URL. The classifier derives 33 lexical URL features and hashed character 3–5 grams with 65,536 dimensions. It does not inspect page content. |
 | Architecture | XGBoost and Random Forest (ONNX), a linear SVM evaluated in JavaScript, and a logistic regression combiner. |
 | Intended use | On-device phishing triage and warnings for top-level browser navigation and manual URL checks. |
@@ -24,6 +24,19 @@ PhreshPhish was deduplicated by URL and split chronologically into 372,381 train
 | True positives / false positives / false negatives / true negatives | 46,569 / 98 / 30,231 / 91,162 |
 
 See [raw metrics](outputs_export/phresh_metrics.json) and the [technical report](docs/REPORT.md).
+
+### Monthly test cohorts
+
+Run `python benchmark_temporal.py --data phreshphish_urls.parquet` to break down the pinned test scores at the shipped warning threshold. The script verifies the model files, score archive, deployment threshold, and alignment with the deduplicated test rows. The report includes the model ID and aggregate counts and rates.
+
+| Collection month | URLs | Phishing share | Recall | False-positive rate |
+| --- | ---: | ---: | ---: | ---: |
+| 2025-09 | 31,692 | 13.50% | 26.78% | 0.1240% |
+| 2025-10 | 114,043 | 46.76% | 64.11% | 0.0972% |
+| 2025-11 | 21,308 | 90.08% | 58.54% | 0.0947% |
+| 2025-12 | 1,017 | 0.00% | — | 0.2950% |
+
+The holdout spans September 8 through December 16, 2025. The class balance varies by month, and the December cohort has zero phishing samples, so recall is undefined for December. These figures measure historical performance on PhreshPhish.
 
 ## Limitations
 

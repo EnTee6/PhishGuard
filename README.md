@@ -113,6 +113,10 @@ const { score, threshold, isPhishing } = await detector.scan("https://example.te
 
 Pass an absolute HTTP(S) URL. The SDK uses the browser's URL serialization and scores it locally without contacting its host. The CLI prints the same fields as JSON and accepts one URL through standard input with `--stdin`. A completed scan exits with code 0 for either decision. Errors produce a nonzero exit code.
 
+### Temporal benchmark
+
+With the Python dependencies installed, run `python download_phreshphish.py` to get the pinned dataset, then run `python benchmark_temporal.py --data phreshphish_urls.parquet`. The command reports overall and monthly results at the deployed warning threshold using the saved test scores. See the [model card](MODEL_CARD.md#monthly-test-cohorts) for results and limitations.
+
 ## Reproduce the experiments
 
 See the [Vietnamese reproduction guide](README.vi.md#tái-lập-phần-huấn-luyện-python) for command-line options and cache details. The reference environment used Python 3.14.3.

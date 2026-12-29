@@ -159,6 +159,10 @@ const { score, threshold, isPhishing } = await detector.scan("https://example.te
 
 Đầu vào là URL HTTP(S) tuyệt đối. SDK chuẩn hóa URL theo cùng quy tắc với trình duyệt rồi chấm điểm ngay trên thiết bị, không truy cập trang đích. CLI in cùng các trường ở định dạng JSON và nhận một URL qua đầu vào chuẩn khi dùng `--stdin`. Lượt kiểm tra thành công trả mã thoát 0 với cả hai kết quả phân loại. Nếu có lỗi, mã thoát khác 0.
 
+### Benchmark theo tháng
+
+Sau khi cài các gói Python, chạy `python download_phreshphish.py` để lấy bản dữ liệu cố định, rồi chạy `python benchmark_temporal.py --data phreshphish_urls.parquet`. Lệnh dùng điểm đã lưu của tập kiểm thử để tính kết quả chung và theo từng tháng ở ngưỡng cảnh báo đang dùng. Xem [kết quả và giới hạn trong model card](MODEL_CARD.md#monthly-test-cohorts).
+
 ---
 
 ## Tái lập phần huấn luyện (Python)
