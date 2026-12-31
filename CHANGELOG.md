@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.4.0 — In development
+## [1.4.0](https://github.com/EnTee6/PhishGuard/releases/tag/v1.4.0)
 
 - Added a local JavaScript SDK and JSON CLI for scoring HTTP(S) URLs with the bundled detector.
 - Added a reproducible monthly benchmark for the pinned PhreshPhish test set at the deployment threshold.
