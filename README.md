@@ -96,6 +96,20 @@ npm run test:e2e:incognito -- edge extension
 
 Set `PHISHGUARD_BROWSER_PATH` for a browser installed outside the default Windows path. The regular Edge E2E suite uses a matching [Edge WebDriver](https://developer.microsoft.com/en-us/microsoft-edge/tools/webdriver/) on `PATH` or in `PHISHGUARD_EDGE_DRIVER`. The separate incognito suite enables incognito access in a temporary test profile.
 
+### v2.0.0 development builds
+
+```sh
+npm run build
+python package_extension.py
+python package_extension.py --browser firefox
+python package_extension.py --candidate
+python package_extension.py --browser firefox --candidate
+```
+
+Use the Chromium ZIP for Chrome and Edge. The experimental Firefox ZIP targets regular windows. Extract it, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, and select its `manifest.json`. [Firefox temporary installation guide](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/)
+
+The **-candidate** archives run the experimental v2 fusion model. The default builds use the v1.4 detector. See the [model comparison](MODEL_CARD.md#v200-fusion-candidate) before using the candidate.
+
 ## JavaScript SDK and CLI
 
 The v1.4.0 source includes a Node.js 24 SDK and a CLI. After `npm ci`, run the CLI from the repository or import the SDK from an ES module in the checkout.

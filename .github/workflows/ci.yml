@@ -38,7 +38,11 @@ jobs:
 
       - name: Verify extension ZIP packaging
         run: |
+          python3 -I tests/test_candidate_packaging.py
           python3 package_extension.py
+          python3 package_extension.py --browser firefox
+          python3 package_extension.py --candidate
+          python3 package_extension.py --browser firefox --candidate
           python3 - <<'PY'
           import json
           from pathlib import Path
@@ -47,7 +51,20 @@ jobs:
           manifest = json.loads(Path("extension/manifest.json").read_text(encoding="utf-8"))
           with ZipFile(Path("dist") / f"phishguard-{manifest['version']}.zip") as archive:
               assert archive.read("LICENSE") == Path("LICENSE").read_bytes()
+          with ZipFile(Path("dist") / f"phishguard-{manifest['version']}-firefox.zip") as archive:
+              firefox = json.loads(archive.read("manifest.json"))
+              assert firefox["background"] == {"scripts": ["background.js"], "type": "module"}
+              assert firefox["incognito"] == "not_allowed" and "offscreen" not in firefox["permissions"]
+              assert archive.read("LICENSE") == Path("LICENSE").read_bytes()
+          with ZipFile(Path("dist") / f"phishguard-{manifest['version']}-candidate.zip") as archive:
+              assert archive.read("model/meta.json") == Path("outputs_export/v2_meta.json").read_bytes()
+              for name in ("meta.json", "rf.onnx", "xgb.onnx", "ngram_w.bin"):
+                  archive.extract(f"model/{name}", "test-results/ci-candidate")
+          with ZipFile(Path("dist") / f"phishguard-{manifest['version']}-firefox-candidate.zip") as archive:
+              assert json.loads(archive.read("manifest.json"))["incognito"] == "not_allowed"
+              assert archive.read("model/meta.json") == Path("outputs_export/v2_meta.json").read_bytes()
           PY
+          node tests/test_onnx_web.mjs test-results/ci-candidate/model tests/fixtures/v2_model_cases.json
 
   python-cache-tests:
     name: Python cache tests (Python 3.14)

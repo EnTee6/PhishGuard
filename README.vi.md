@@ -142,6 +142,20 @@ npm run test:e2e:incognito -- edge extension
 * Bộ E2E cửa sổ thông thường trên **Edge** cần [Microsoft Edge WebDriver](https://developer.microsoft.com/en-us/microsoft-edge/tools/webdriver/) khớp phiên bản trình duyệt trên `PATH` hoặc trong `PHISHGUARD_EDGE_DRIVER`. Bộ kiểm thử ẩn danh bật quyền chạy ẩn danh trong một hồ sơ thử nghiệm riêng.
 * Đặt `PHISHGUARD_BROWSER_PATH` nếu trình duyệt cài ở đường dẫn khác. Các mẫu parity công khai do nhóm tạo cùng một số trang chủ công cộng.
 
+### Bản phát triển v2.0.0
+
+```sh
+npm run build
+python package_extension.py
+python package_extension.py --browser firefox
+python package_extension.py --candidate
+python package_extension.py --browser firefox --candidate
+```
+
+Dùng ZIP Chromium cho Chrome và Edge. Gói Firefox thử nghiệm dành cho cửa sổ thông thường. Giải nén, mở `about:debugging#/runtime/this-firefox`, chọn **Load Temporary Add-on**, rồi chọn tệp `manifest.json`. [Hướng dẫn cài tạm trên Firefox](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/)
+
+Các gói có hậu tố **-candidate** chạy mô hình kết hợp v2 thử nghiệm. Bản mặc định dùng bộ phát hiện v1.4. Xem [kết quả đối chiếu mô hình](MODEL_CARD.md#v200-fusion-candidate) trước khi dùng bản thử nghiệm.
+
 ## SDK JavaScript và CLI
 
 Mã nguồn v1.4.0 có SDK và CLI cho Node.js 24. Sau khi chạy `npm ci`, bạn có thể chạy CLI từ thư mục dự án hoặc dùng SDK trong một mô-đun ES tại đó.

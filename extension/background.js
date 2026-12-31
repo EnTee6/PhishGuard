@@ -1,8 +1,11 @@
-// background.js - service worker MV3.
-// Chỉ điều phối: bắt điều hướng, nhờ offscreen document suy luận (ORT-Web không chạy được trong service worker).
+// Orchestrate navigation and run local inference in an isolated document or worker.
+
+const api = globalThis.browser ?? globalThis.chrome;
+const useOffscreen = Boolean(api.offscreen && api.runtime.getContexts);
+let workerModel;
 
 const OFFSCREEN_URL = "offscreen.html";
-const privateContext = chrome.extension?.inIncognitoContext === true;
+const privateContext = api.extension?.inIncognitoContext === true;
 let creating = null;
 
 // Host nội bộ: không cảnh báo để tránh chặn nhầm trang phát triển.
@@ -13,13 +16,13 @@ function isLocalHost(url) {
 }
 
 async function ensureOffscreen() {
-  const existing = await chrome.runtime.getContexts({ contextTypes: ["OFFSCREEN_DOCUMENT"] });
+  const existing = await api.runtime.getContexts({ contextTypes: ["OFFSCREEN_DOCUMENT"] });
   if (existing.length) return;
   if (!creating) {
-    creating = chrome.offscreen.createDocument({
+    creating = api.offscreen.createDocument({
       url: OFFSCREEN_URL,
       reasons: ["WORKERS"],
-      justification: chrome.i18n.getMessage("offscreen_justification"),
+      justification: api.i18n.getMessage("offscreen_justification"),
     }).finally(() => { creating = null; });
   }
   await creating;
@@ -30,11 +33,18 @@ let restart = null;
 let generation = 0;
 
 async function requestPrediction(url) {
-  await ensureOffscreen();
+  let request;
+  if (useOffscreen) {
+    await ensureOffscreen();
+    request = api.runtime.sendMessage({ target: "offscreen", type: "predict", url });
+  } else {
+    workerModel ??= await import("./worker_model.js");
+    request = workerModel.predict(url);
+  }
   let timer;
   try {
     const result = await Promise.race([
-      chrome.runtime.sendMessage({ target: "offscreen", type: "predict", url }),
+      request,
       new Promise((_, reject) => {
         timer = setTimeout(() => reject(new Error("Inference timeout")), 15000);
       }),
@@ -54,8 +64,10 @@ function restartModel() {
     const started = ++generation;
     restart = (async () => {
       await setHealth("loading");
-      if ((await chrome.runtime.getContexts({ contextTypes: ["OFFSCREEN_DOCUMENT"] })).length) {
-        await chrome.offscreen.closeDocument();
+      if (!useOffscreen) {
+        workerModel?.reset();
+      } else if ((await api.runtime.getContexts({ contextTypes: ["OFFSCREEN_DOCUMENT"] })).length) {
+        await api.offscreen.closeDocument();
       }
     })().catch(async error => {
       await reportModelFailure(started);
@@ -98,20 +110,20 @@ async function predict(url) {
 }
 
 async function isEnabled() {
-  const { enabled = true } = await chrome.storage.local.get("enabled");
+  const { enabled = true } = await api.storage.local.get("enabled");
   return enabled;
 }
 
 async function setHealth(state) {
   if (health === state) return;
   health = state;
-  if (!privateContext) await chrome.storage.session.set({ health });
+  if (!privateContext) await api.storage.session.set({ health });
   await updateBadge();
 }
 
 async function clearBadge(tabId) {
   try {
-    await chrome.action.setBadgeText({ tabId, text: null });
+    await api.action.setBadgeText({ tabId, text: null });
   } catch (error) {
     if (navigation.has(tabId)) console.warn("Cannot reset tab badge", error);
   }
@@ -119,11 +131,11 @@ async function clearBadge(tabId) {
 
 async function updateBadge() {
   const enabled = await isEnabled();
-  const text = !enabled ? chrome.i18n.getMessage("badge_off") : health === "degraded" ? "!" : health === "loading" ? "…" : "";
-  await chrome.action.setBadgeText({ text });
-  await chrome.action.setBadgeBackgroundColor({ color: text === "!" ? "#b91c1c" : text ? "#64748b" : "#c2410c" });
+  const text = !enabled ? api.i18n.getMessage("badge_off") : health === "degraded" ? "!" : health === "loading" ? "…" : "";
+  await api.action.setBadgeText({ text });
+  await api.action.setBadgeBackgroundColor({ color: text === "!" ? "#b91c1c" : text ? "#64748b" : "#c2410c" });
   if (!enabled || health === "degraded") {
-    const tabs = await chrome.tabs.query({});
+    const tabs = await api.tabs.query({});
     await Promise.all(tabs.map(tab => clearBadge(tab.id)));
   }
 }
@@ -136,8 +148,8 @@ async function warmup(force = false) {
     await updateBadge();
     if (!force && !(await isEnabled())) return;
     await predict("https://example.com/");
-    if (!privateContext && !Number.isFinite((await chrome.storage.session.get("warmup_ms")).warmup_ms)) {
-      await chrome.storage.session.set({ warmup_ms: performance.now() - t });
+    if (!privateContext && !Number.isFinite((await api.storage.session.get("warmup_ms")).warmup_ms)) {
+      await api.storage.session.set({ warmup_ms: performance.now() - t });
     }
     return { ok: true };
   } catch (e) {
@@ -146,9 +158,9 @@ async function warmup(force = false) {
   }
 }
 
-chrome.runtime.onInstalled.addListener(() => warmup());
-chrome.runtime.onStartup.addListener(() => warmup());
-chrome.storage.onChanged.addListener((changes, area) => {
+api.runtime.onInstalled.addListener(() => warmup());
+api.runtime.onStartup.addListener(() => warmup());
+api.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && changes.enabled) {
     if (changes.enabled.newValue) warmup(health === "degraded");
     else updateBadge();
@@ -157,7 +169,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
 
 async function isAllowed(url) {
   if (privateContext) return false;
-  const { allow = {} } = await chrome.storage.session.get("allow");
+  const { allow = {} } = await api.storage.session.get("allow");
   return Boolean(allow[url]);
 }
 
@@ -184,7 +196,7 @@ function queueStatisticsWrite(change) {
 function startStatisticsCheck(tabId) {
   if (privateContext || !Number.isInteger(tabId) || tabId < 0) return;
   // Capture the profile before inference, even if the tab closes before the result.
-  const regular = chrome.tabs.get(tabId).then(tab => tab.incognito === false, () => false);
+  const regular = api.tabs.get(tabId).then(tab => tab.incognito === false, () => false);
   return { epoch: statisticsEpoch, regular };
 }
 
@@ -193,9 +205,9 @@ async function recordStatistic(check, event, ms) {
   await queueStatisticsWrite(async () => {
     // A lookup or result that started before reset can finish after the reset write.
     if (check.epoch !== statisticsEpoch) return;
-    const { statistics = {} } = await chrome.storage.local.get("statistics");
+    const { statistics = {} } = await api.storage.local.get("statistics");
     const timed = event === "check" && Number.isFinite(ms) && ms >= 0;
-    await chrome.storage.local.set({ statistics: {
+    await api.storage.local.set({ statistics: {
       checks: (statistics.checks ?? 0) + Number(event === "check"),
       warnings: (statistics.warnings ?? 0) + Number(event === "warning"),
       badges: (statistics.badges ?? 0) + Number(event === "badge"),
@@ -208,41 +220,53 @@ async function recordStatistic(check, event, ms) {
 const navigation = new Map();
 const once = new Map();
 const pendingWarnings = new Map();
-chrome.tabs.onRemoved.addListener((tabId) => {
+api.tabs.onRemoved.addListener((tabId) => {
   once.delete(tabId);
   pendingWarnings.delete(tabId);
   navigation.get(tabId)?.finish(false);
   navigation.delete(tabId);
 });
-chrome.webNavigation.onCommitted.addListener((d) => {
+api.webNavigation.onCommitted.addListener((d) => {
   if (d.frameId !== 0) return;
   const warning = pendingWarnings.get(d.tabId);
   pendingWarnings.delete(d.tabId);
-  if (warning?.url === d.url) recordStatistic(warning.check, "warning");
+  if (warning?.url === d.url && !warning.failed) recordStatistic(warning.check, "warning");
   const current = navigation.get(d.tabId);
+  if (current?.url === d.url && current.oneTimeGrant && once.get(d.tabId) === current.oneTimeGrant) {
+    once.delete(d.tabId);
+  }
   clearBadge(d.tabId);
   current?.finish(current.url === d.url);
   // HTTPS upgrade/redirect có thể commit URL mới mà không phát onBeforeNavigate lần nữa.
   if (current && current.url !== d.url && /^https?:/i.test(d.url)) handleNavigation(d, true);
 });
-chrome.webNavigation.onErrorOccurred.addListener((d) => {
+api.webNavigation.onErrorOccurred.addListener((d) => {
   if (d.frameId !== 0) return;
-  if (pendingWarnings.get(d.tabId)?.url === d.url) pendingWarnings.delete(d.tabId);
+  const warning = pendingWarnings.get(d.tabId);
+  if (warning?.url === d.url) warning.failed = true;
   const current = navigation.get(d.tabId);
   if (current?.url === d.url) current.finish(false);
 });
 
 async function handleNavigation(d, alreadyCommitted = false) {
   if (d.frameId !== 0) return;
-  if (pendingWarnings.get(d.tabId)?.url !== d.url) pendingWarnings.delete(d.tabId);
+  const warning = pendingWarnings.get(d.tabId);
+  // Firefox can abort and restart the same warning page while switching processes.
+  if (warning?.url === d.url) warning.failed = false;
+  else pendingWarnings.delete(d.tabId);
   navigation.get(d.tabId)?.finish(false);
   const current = { url: d.url };
   const committed = new Promise(resolve => { current.finish = resolve; });
   navigation.set(d.tabId, current);
   if (alreadyCommitted) current.finish(true);
   const grant = once.get(d.tabId);
+  if (grant?.url === d.url && grant.until > Date.now()) {
+    // Duplicate start events for the same URL share the grant until it commits.
+    if (alreadyCommitted) once.delete(d.tabId);
+    else current.oneTimeGrant = grant;
+    return;
+  }
   once.delete(d.tabId);
-  if (grant?.url === d.url && grant.until > Date.now()) return;
   if (!/^https?:/i.test(d.url)) return;
   if (isLocalHost(d.url)) return;
   let checkWrite;
@@ -256,18 +280,18 @@ async function handleNavigation(d, alreadyCommitted = false) {
       if (navigation.get(d.tabId) !== current || !(await committed)) return;
       if (!(await isEnabled()) || await isAllowed(d.url)) return;
       // webNavigation có quyền đọc URL frame; tabs.get không có quyền này khi thiếu tabs/host permission.
-      const frame = await chrome.webNavigation.getFrame({ tabId: d.tabId, frameId: 0 });
+      const frame = await api.webNavigation.getFrame({ tabId: d.tabId, frameId: 0 });
       if (navigation.get(d.tabId) !== current || frame?.url !== d.url || r.generation !== generation) return;
       if (!r.isPhishing) {
-        await chrome.action.setBadgeText({ tabId: d.tabId, text: "?" });
+        await api.action.setBadgeText({ tabId: d.tabId, text: "?" });
         await recordStatistic(check, "badge");
         return;
       }
       const q = new URLSearchParams({ url: d.url, p: r.p, t: r.threshold });
-      const warning = { url: chrome.runtime.getURL(`warning.html?${q}`), check };
+      const warning = { url: api.runtime.getURL(`warning.html?${q}`), check };
       pendingWarnings.set(d.tabId, warning);
       try {
-        await chrome.tabs.update(d.tabId, { url: warning.url });
+        await api.tabs.update(d.tabId, { url: warning.url });
       } catch (error) {
         if (pendingWarnings.get(d.tabId) === warning) pendingWarnings.delete(d.tabId);
         throw error;
@@ -279,11 +303,11 @@ async function handleNavigation(d, alreadyCommitted = false) {
     await checkWrite;
   }
 }
-chrome.webNavigation.onBeforeNavigate.addListener(d => handleNavigation(d));
+api.webNavigation.onBeforeNavigate.addListener(d => handleNavigation(d));
 
 // Only the warning page for the exact target can grant an exception.
-chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  if (sender.id !== chrome.runtime.id) return;
+api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (sender.id !== api.runtime.id) return;
 
   if (msg?.type === "retry-model") {
     warmup(true).then(sendResponse);
@@ -300,12 +324,12 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       sendResponse({ ok: false, error: "session-unavailable-in-incognito" });
       return;
     }
-    return updateSessionExceptions(() => chrome.storage.session.remove("allow"), sendResponse);
+    return updateSessionExceptions(() => api.storage.session.remove("allow"), sendResponse);
   }
 
-  if (msg?.type === "reset-statistics" && !privateContext && sender.url === chrome.runtime.getURL("dashboard.html")) {
+  if (msg?.type === "reset-statistics" && !privateContext && sender.url === api.runtime.getURL("dashboard.html")) {
     queueStatisticsWrite(async () => {
-      await chrome.storage.local.remove("statistics");
+      await api.storage.local.remove("statistics");
       statisticsEpoch++;
     }).then(
       () => sendResponse({ ok: true }),
@@ -335,7 +359,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
 
   if (msg?.type !== "allow-once" && msg?.type !== "allow-session") return;
-  if (!sender.tab || sender.frameId !== 0 || !sender.url?.startsWith(chrome.runtime.getURL("warning.html?"))
+  if (!sender.tab || sender.frameId !== 0 || !sender.url?.startsWith(api.runtime.getURL("warning.html?"))
       || new URL(sender.url).searchParams.get("url") !== msg.url || !/^https?:\/\//i.test(msg.url)) {
     sendResponse({ ok: false, error: "invalid-target" });
     return;
@@ -350,8 +374,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return;
   }
   return updateSessionExceptions(async () => {
-    const { allow = {} } = await chrome.storage.session.get("allow");
+    const { allow = {} } = await api.storage.session.get("allow");
     allow[msg.url] = Date.now();
-    await chrome.storage.session.set({ allow });
+    await api.storage.session.set({ allow });
   }, sendResponse);
 });

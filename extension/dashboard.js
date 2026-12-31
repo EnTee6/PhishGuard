@@ -5,8 +5,8 @@ async function refreshDashboard() {
   const refresh = ++refreshId;
   try {
     const [{ enabled = true, statistics = {} }, { health = "loading", allow = {} }] = await Promise.all([
-      chrome.storage.local.get(["enabled", "statistics"]),
-      chrome.storage.session.get(["health", "allow"]),
+      api.storage.local.get(["enabled", "statistics"]),
+      api.storage.session.get(["health", "allow"]),
     ]);
     if (refresh !== refreshId) return;
     const status = enabled ? health : "disabled";
@@ -33,7 +33,7 @@ async function clearStatistics() {
   if (!window.confirm(t("dashboard_reset_confirm"))) return;
   byId("reset").disabled = true;
   try {
-    const result = await chrome.runtime.sendMessage({ type: "reset-statistics" });
+    const result = await api.runtime.sendMessage({ type: "reset-statistics" });
     if (!result?.ok) throw new Error("Could not reset statistics");
     byId("dashboard-message").textContent = t("dashboard_reset_done");
   } catch {
@@ -43,17 +43,17 @@ async function clearStatistics() {
   }
 }
 
-if (chrome.extension.inIncognitoContext) {
+if (api.extension.inIncognitoContext) {
   byId("dashboard-private").hidden = false;
   byId("health").hidden = true;
 } else {
   byId("dashboard-content").hidden = false;
-  chrome.storage.onChanged.addListener((changes, area) => {
+  api.storage.onChanged.addListener((changes, area) => {
     if ((area === "local" && (changes.statistics || changes.enabled)) ||
         (area === "session" && (changes.health || changes.allow))) refreshDashboard();
   });
   byId("reset").addEventListener("click", clearStatistics);
-  fetch(chrome.runtime.getURL("model/info.json"))
+  fetch(api.runtime.getURL("model/info.json"))
     .then(response => response.json())
     .then(({ id }) => { if (typeof id === "string") byId("model").textContent = id; })
     .catch(() => {}); // The model ID is optional if this build did not generate it.

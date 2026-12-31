@@ -1,5 +1,6 @@
-// Localize extension pages using Chromium's bundled message catalogs.
-const t = key => chrome.i18n.getMessage(key);
+// Localize extension pages using the bundled WebExtension message catalogs.
+const api = globalThis.browser ?? globalThis.chrome;
+const t = key => api.i18n.getMessage(key);
 const uiLanguage = t("ui_language");
 
 document.documentElement.lang = uiLanguage;

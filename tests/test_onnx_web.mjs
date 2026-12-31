@@ -14,6 +14,23 @@ const t0 = performance.now();
 const ens = await PhishEnsemble.load(ort, async (n) => fs.readFileSync(`${dir}/${n}`));
 console.log(`Nạp mô hình: ${(performance.now() - t0).toFixed(0)} ms`);
 
+const malformedFusion = [
+  [{ logit_epsilon: 0.75 }, /Invalid fusion logit epsilon/],
+  [{ logit_epsilon: 0 }, /Invalid fusion logit epsilon/],
+  [{ logit_epsilon: "0.000001" }, /Invalid fusion logit epsilon/],
+  [{ model_version: "2.0.0", logit_epsilon: undefined }, /Invalid fusion logit epsilon/],
+  [{ coef: ens.meta.coef.slice(1) }, /Invalid fusion coefficients/],
+  [{ coef: [...ens.meta.coef, 0] }, /Invalid fusion coefficients/],
+  [{ coef: [null, ...ens.meta.coef.slice(1)] }, /Invalid fusion coefficients/],
+  [{ intercept: "0" }, /Invalid fusion coefficients/],
+];
+for (const [override, pattern] of malformedFusion) {
+  await assert.rejects(PhishEnsemble.load(ort, async name => {
+    assert.equal(name, "meta.json", "Malformed metadata must be rejected before model files are opened.");
+    return Buffer.from(JSON.stringify({ ...ens.meta, ...override }));
+  }), pattern);
+}
+
 for (const failure of ["missing", "corrupt"]) {
   await assert.rejects(PhishEnsemble.load(ort, async name => {
     if (name === "xgb.onnx") {
@@ -27,6 +44,7 @@ for (const failure of ["missing", "corrupt"]) {
 const casesPath = process.argv[3] || (process.argv[2] ? `${dir}/feature_parity_cases.json` : "tests/fixtures/feature_parity_cases.json");
 const cases = JSON.parse(fs.readFileSync(casesPath, "utf8"));
 const thr = ens.meta["threshold_fpr_0.1pct"];
+assert.ok(cases.length && cases.every(c => Number.isFinite(c.p_stack)));
 let maxDiff = 0, flips = 0;
 const lat = [];
 for (const c of cases) {

@@ -4,7 +4,7 @@ const $ = (id) => document.getElementById(id);
 let currentUrl = "";
 let currentTabId;
 let scanning = false;
-const privatePopup = chrome.extension?.inIncognitoContext === true;
+const privatePopup = api.extension?.inIncognitoContext === true;
 
 function setPill(text, kind) {
   const el = $("pill");
@@ -92,7 +92,7 @@ async function scan() {
   $("signals").hidden = true;
 
   try {
-    const r = await chrome.runtime.sendMessage({ type: "scan", url: currentUrl, tabId: currentTabId });
+    const r = await api.runtime.sendMessage({ type: "scan", url: currentUrl, tabId: currentTabId });
     if (!r?.ok) {
       if (r?.error === "unsupported") showUnsupported();
       else showError();
@@ -132,8 +132,8 @@ async function scan() {
 
 async function refreshStatus() {
   const { health = "loading", allow = {} } = privatePopup
-    ? (await chrome.runtime.sendMessage({ type: "model-status" }).catch(() => ({ health: "degraded" }))) ?? {}
-    : await chrome.storage.session.get(["health", "allow"]);
+    ? (await api.runtime.sendMessage({ type: "model-status" }).catch(() => ({ health: "degraded" }))) ?? {}
+    : await api.storage.session.get(["health", "allow"]);
   const state = $("enabled").checked ? health : "disabled";
   $("health").textContent = {
     loading: t("popup_loading"), protected: t("popup_protected"), degraded: t("popup_degraded"), disabled: t("popup_disabled"),
@@ -145,16 +145,16 @@ async function refreshStatus() {
 
 async function init() {
   $("dashboard-access").hidden = privatePopup;
-  const { enabled = true } = await chrome.storage.local.get("enabled");
+  const { enabled = true } = await api.storage.local.get("enabled");
   $("enabled").checked = enabled;
-  chrome.storage.onChanged.addListener((changes, area) => {
+  api.storage.onChanged.addListener((changes, area) => {
     if (!privatePopup && area === "session" && (changes.health || changes.allow)) refreshStatus();
   });
   await refreshStatus();
   $("revoke").addEventListener("click", async () => {
     $("revoke").disabled = true;
     try {
-      const result = await chrome.runtime.sendMessage({ type: "revoke-session" });
+      const result = await api.runtime.sendMessage({ type: "revoke-session" });
       if (!result?.ok) throw new Error("Could not revoke session exceptions");
       await refreshStatus();
     } catch {
@@ -166,7 +166,7 @@ async function init() {
   $("retry").addEventListener("click", async () => {
     $("retry").disabled = true;
     try {
-      const result = await chrome.runtime.sendMessage({ type: "retry-model" });
+      const result = await api.runtime.sendMessage({ type: "retry-model" });
       if (result?.ok) await scan();
       else showError();
     } catch {
@@ -177,7 +177,7 @@ async function init() {
     }
   });
   $("enabled").addEventListener("change", async () => {
-    await chrome.storage.local.set({ enabled: $("enabled").checked });
+    await api.storage.local.set({ enabled: $("enabled").checked });
     await refreshStatus();
     if ($("enabled").checked) {
       await scan();
@@ -188,7 +188,7 @@ async function init() {
   $("rescan").addEventListener("click", scan);
 
   try {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    const [tab] = await api.tabs.query({ active: true, currentWindow: true });
     currentUrl = tab?.url || "";
     currentTabId = tab?.id;
   } catch {

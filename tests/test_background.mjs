@@ -162,6 +162,23 @@ test('once applies only to the next navigation in the requesting tab', async () 
   assert.equal(s.updates[1][0], 1);
 });
 
+test('duplicate navigation starts share the same one-time grant until commit', async () => {
+  const s = setup();
+  assert.equal((await s.send({ type: 'allow-once', url: A })).ok, true);
+  const first = s.start(A, 1, false);
+  const duplicate = s.start(A, 1, false);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(s.pending.size, 0);
+  s.commit(A);
+  await Promise.all([first, duplicate]);
+
+  const reload = s.start(A);
+  await waitPending(s, A);
+  s.resolve(A);
+  await reload;
+  assert.equal(s.updates.length, 1);
+});
+
 test('another destination consumes the pending one-time exception', async () => {
   const s = setup();
   await s.send({ type: 'allow-once', url: A });
@@ -382,6 +399,21 @@ test('statistics count a requested warning only when its page commits in the ori
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(s.settings.statistics.warnings, 1);
   assert.equal(s.settings.statistics.checks, 1);
+});
+
+test('statistics count a warning restarted after an aborted process transition', async () => {
+  const s = setup();
+  s.chrome.runtime.sendMessage = async () => ({ ok: true, isPhishing: true, p: .999, threshold: .993, ms: 3 });
+  await s.start(A);
+  const warningUrl = s.updates[0][1];
+  await s.start(warningUrl, 1, false);
+  s.error(1, warningUrl);
+  assert.equal(s.settings.statistics.warnings, 0);
+  await s.start(warningUrl, 1, false);
+  s.commit(warningUrl);
+  s.commit(warningUrl);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(s.settings.statistics.warnings, 1);
 });
 
 for (const interruption of ["failed warning", "another navigation", "closed tab"]) {

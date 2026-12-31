@@ -24,15 +24,15 @@ function showError(message) {
 const leave = document.getElementById("back");
 const session = document.getElementById("session");
 const go = document.getElementById("go");
-if (chrome.extension.inIncognitoContext) document.getElementById("session-option").hidden = true;
+if (api.extension.inIncognitoContext) document.getElementById("session-option").hidden = true;
 leave.addEventListener("click", async () => {
   leave.disabled = true;
   go.disabled = true;
   try {
-    const { id, windowId, index } = await chrome.tabs.getCurrent();
+    const { id, windowId, index } = await api.tabs.getCurrent();
     // Create the replacement first so the window stays open when this is its only tab.
-    await chrome.tabs.create({ windowId, index: index + 1, url: "about:blank" });
-    await chrome.tabs.remove(id);
+    await api.tabs.create({ windowId, index: index + 1, url: "about:blank" });
+    await api.tabs.remove(id);
   } catch {
     leave.disabled = false;
     go.disabled = false;
@@ -48,7 +48,7 @@ go.addEventListener("click", async () => {
   leave.disabled = true;
   try {
     const type = session.checked ? "allow-session" : "allow-once";
-    const result = await chrome.runtime.sendMessage({ type, url: target });
+    const result = await api.runtime.sendMessage({ type, url: target });
     if (!result?.ok) throw new Error("Permission denied");
     location.replace(target);
   } catch {
