@@ -64,9 +64,9 @@ Khi bạn cho phép PhishGuard chạy trong cửa sổ ẩn danh, tiện ích h�
 
 ## Tải và cài đặt nhanh
 
-Bạn có thể cài PhishGuard v1.3.0 miễn phí trên Chrome hoặc Edge bằng **Tải tiện ích đã giải nén** (**Load unpacked**). Cách này không cần tài khoản Chrome Web Store hay phí đăng ký.
+Bạn có thể cài PhishGuard v1.4.0 miễn phí trên Chrome hoặc Edge bằng **Tải tiện ích đã giải nén** (**Load unpacked**). Cách này không cần tài khoản Chrome Web Store hay phí đăng ký.
 
-1. Tải [phishguard-1.3.0.zip](https://github.com/EnTee6/PhishGuard/releases/download/v1.3.0/phishguard-1.3.0.zip) từ GitHub và giải nén vào một thư mục cố định.
+1. Tải [phishguard-1.4.0.zip](https://github.com/EnTee6/PhishGuard/releases/download/v1.4.0/phishguard-1.4.0.zip) từ GitHub và giải nén vào một thư mục cố định.
 2. Mở trang quản lý tiện ích. Trên **Chrome**, nhập `chrome://extensions`. Trên **Edge**, nhập `edge://extensions`.
 3. Bật **Chế độ nhà phát triển** (**Developer mode**), bấm **Tải tiện ích đã giải nén** (**Load unpacked**), rồi chọn đúng thư mục chứa trực tiếp tệp `manifest.json`.
 4. Mở menu **Tiện ích** của trình duyệt và ghim PhishGuard để mở nhanh.

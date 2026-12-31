@@ -13,9 +13,9 @@ PhishGuard is an experimental Manifest V3 extension for Chrome and Edge. It scor
 
 ## Install
 
-You can install PhishGuard v1.3.0 for free on Chrome or Edge using **Load unpacked**. This method requires no Chrome Web Store account or registration fee.
+You can install PhishGuard v1.4.0 for free on Chrome or Edge using **Load unpacked**. This method requires no Chrome Web Store account or registration fee.
 
-1. Download [phishguard-1.3.0.zip](https://github.com/EnTee6/PhishGuard/releases/download/v1.3.0/phishguard-1.3.0.zip) from GitHub and extract it to a folder you can keep.
+1. Download [phishguard-1.4.0.zip](https://github.com/EnTee6/PhishGuard/releases/download/v1.4.0/phishguard-1.4.0.zip) from GitHub and extract it to a folder you can keep.
 2. Open the extensions page in your browser. Use `chrome://extensions` in **Chrome** or `edge://extensions` in **Edge**.
 3. Turn on **Developer mode**, click **Load unpacked**, and select the extracted folder that directly contains `manifest.json`.
 4. Open the browser's **Extensions** menu and pin PhishGuard for quick access.
