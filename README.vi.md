@@ -10,7 +10,7 @@
 ![Python](https://img.shields.io/badge/Python-3.14-3776AB?logo=python&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-24-339933?logo=nodedotjs&logoColor=white)
 
-**PhishGuard** là tiện ích trình duyệt **Manifest V3** (Chrome / Edge) thử nghiệm giúp chấm điểm URL và cảnh báo website Phishing **hoàn toàn cục bộ trên thiết bị** — không gửi lịch sử duyệt web ra máy chủ bên ngoài.
+**PhishGuard** là tiện ích **Manifest V3** thử nghiệm cho Chrome, Edge và Firefox. Tiện ích chấm điểm URL và cảnh báo nguy cơ phishing **cục bộ trên thiết bị**, không gửi lịch sử duyệt web ra máy chủ bên ngoài.
 
 Hệ thống kết hợp **Stacking Ensemble** gồm **XGBoost** + **Random Forest** (33 đặc trưng từ vựng URL, chạy qua **ONNX Runtime Web / WASM**) và **Linear SVM** (char 3–5 gram băm 65.536 chiều, chạy bằng **JavaScript**), tổng hợp qua meta-learner **Logistic Regression**.
 
@@ -58,20 +58,37 @@ Khi thấy dấu `!`, tiện ích không thể chấm điểm sau một lần th
 
 Số liệu tính theo lượt chấm điểm, gồm kiểm tra tự động và thủ công. Một URL có thể được kiểm tra nhiều lần. Cảnh báo chỉ được đếm khi trình duyệt xác nhận đã chuyển sang trang cảnh báo. Tiện ích giữ số liệu tổng hợp qua các lần khởi động và bỏ qua cửa sổ ẩn danh. **Xóa số liệu thống kê** đặt lại bộ đếm và loại bỏ các lượt kiểm tra đang chạy. Xem [chính sách riêng tư](PRIVACY.md#tiếng-việt).
 
-Khi bạn cho phép PhishGuard chạy trong cửa sổ ẩn danh, tiện ích hỗ trợ kiểm tra thủ công và cảnh báo tự động tại đó. Cửa sổ ẩn danh chỉ có lựa chọn **Tiếp tục một lần**. Ngoại lệ cả phiên và bảng thống kê chỉ có ở cửa sổ thông thường.
+Khi bạn cho phép PhishGuard chạy trong Chrome Ẩn danh hoặc Edge InPrivate, tiện ích hỗ trợ kiểm tra thủ công và cảnh báo tự động tại đó. Cửa sổ ẩn danh chỉ có lựa chọn **Tiếp tục một lần**. Ngoại lệ cả phiên và bảng thống kê chỉ có ở cửa sổ thông thường.
 
 ---
 
 ## Tải và cài đặt nhanh
 
-Bạn có thể cài PhishGuard v1.4.0 miễn phí trên Chrome hoặc Edge bằng **Tải tiện ích đã giải nén** (**Load unpacked**). Cách này không cần tài khoản Chrome Web Store hay phí đăng ký.
+Bạn có thể cài miễn phí PhishGuard v2.0.0 từ GitHub. Chọn gói mặc định dành cho trình duyệt của bạn để dùng hằng ngày.
 
-1. Tải [phishguard-1.4.0.zip](https://github.com/EnTee6/PhishGuard/releases/download/v1.4.0/phishguard-1.4.0.zip) từ GitHub và giải nén vào một thư mục cố định.
+| Trình duyệt | ZIP mặc định | ZIP candidate chỉ để thử nghiệm |
+| --- | --- | --- |
+| Chrome và Edge | [phishguard-2.0.0.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.0.0/phishguard-2.0.0.zip) | [phishguard-2.0.0-candidate.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.0.0/phishguard-2.0.0-candidate.zip) |
+| Firefox | [phishguard-2.0.0-firefox.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.0.0/phishguard-2.0.0-firefox.zip) | [phishguard-2.0.0-firefox-candidate.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.0.0/phishguard-2.0.0-firefox-candidate.zip) |
+
+Hai gói có hậu tố **-candidate** chỉ dùng để đánh giá mô hình v2 thử nghiệm. [Kết quả đối chiếu mô hình](MODEL_CARD.md#v200-fusion-candidate)
+
+### Chrome và Edge
+
+1. Tải ZIP dành cho Chrome và Edge ở bảng trên rồi giải nén vào một thư mục cố định.
 2. Mở trang quản lý tiện ích. Trên **Chrome**, nhập `chrome://extensions`. Trên **Edge**, nhập `edge://extensions`.
 3. Bật **Chế độ nhà phát triển** (**Developer mode**), bấm **Tải tiện ích đã giải nén** (**Load unpacked**), rồi chọn đúng thư mục chứa trực tiếp tệp `manifest.json`.
 4. Mở menu **Tiện ích** của trình duyệt và ghim PhishGuard để mở nhanh.
 
 Giữ nguyên thư mục đã giải nén để trình duyệt tiếp tục nạp tiện ích. Xem hướng dẫn chính thức của [Chrome](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) và [Edge](https://learn.microsoft.com/en-us/microsoft-edge/extensions-chromium/getting-started/extension-sideloading#locally-installing-and-running-an-extension).
+
+### Firefox
+
+1. Tải ZIP dành cho Firefox ở bảng trên.
+2. Mở `about:debugging#/runtime/this-firefox` rồi chọn **Load Temporary Add-on**.
+3. Chọn tệp ZIP vừa tải.
+
+Bản Firefox chỉ chạy trong cửa sổ thông thường. Sau khi khởi động lại Firefox, bạn cần nạp lại ZIP. [Hướng dẫn cài tạm trên Firefox](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/)
 
 ---
 
@@ -142,7 +159,7 @@ npm run test:e2e:incognito -- edge extension
 * Bộ E2E cửa sổ thông thường trên **Edge** cần [Microsoft Edge WebDriver](https://developer.microsoft.com/en-us/microsoft-edge/tools/webdriver/) khớp phiên bản trình duyệt trên `PATH` hoặc trong `PHISHGUARD_EDGE_DRIVER`. Bộ kiểm thử ẩn danh bật quyền chạy ẩn danh trong một hồ sơ thử nghiệm riêng.
 * Đặt `PHISHGUARD_BROWSER_PATH` nếu trình duyệt cài ở đường dẫn khác. Các mẫu parity công khai do nhóm tạo cùng một số trang chủ công cộng.
 
-### Bản phát triển v2.0.0
+### Đóng gói v2.0.0 từ mã nguồn
 
 ```sh
 npm run build
@@ -151,10 +168,6 @@ python package_extension.py --browser firefox
 python package_extension.py --candidate
 python package_extension.py --browser firefox --candidate
 ```
-
-Dùng ZIP Chromium cho Chrome và Edge. Gói Firefox thử nghiệm dành cho cửa sổ thông thường. Giải nén, mở `about:debugging#/runtime/this-firefox`, chọn **Load Temporary Add-on**, rồi chọn tệp `manifest.json`. [Hướng dẫn cài tạm trên Firefox](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/)
-
-Các gói có hậu tố **-candidate** chạy mô hình kết hợp v2 thử nghiệm. Bản mặc định dùng bộ phát hiện v1.4. Xem [kết quả đối chiếu mô hình](MODEL_CARD.md#v200-fusion-candidate) trước khi dùng bản thử nghiệm.
 
 ## SDK JavaScript và CLI
 

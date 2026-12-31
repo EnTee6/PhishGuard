@@ -6,21 +6,38 @@
 [![Release](https://img.shields.io/github/v/release/EnTee6/PhishGuard)](https://github.com/EnTee6/PhishGuard/releases/latest)
 [![License](https://img.shields.io/github/license/EnTee6/PhishGuard)](LICENSE)
 
-PhishGuard is an experimental Manifest V3 extension for Chrome and Edge. It scores HTTP(S) URLs on your device and warns about possible phishing. The extension packages its models and runtime, and sends no browsing URLs to the project or an external scoring service. See the [privacy policy](PRIVACY.md).
+PhishGuard is an experimental Manifest V3 extension for Chrome, Edge, and Firefox. It scores HTTP(S) URLs on your device and warns about possible phishing. The extension packages its models and runtime, and sends no browsing URLs to the project or an external scoring service. See the [privacy policy](PRIVACY.md).
 
 > [!NOTE]
 > The extension can show a warning after the destination has received the initial request. Treat it as an extra layer of protection, and keep your browser's built-in protections enabled.
 
 ## Install
 
-You can install PhishGuard v1.4.0 for free on Chrome or Edge using **Load unpacked**. This method requires no Chrome Web Store account or registration fee.
+Install PhishGuard v2.0.0 for free from GitHub. Choose the default ZIP for your browser for everyday use.
 
-1. Download [phishguard-1.4.0.zip](https://github.com/EnTee6/PhishGuard/releases/download/v1.4.0/phishguard-1.4.0.zip) from GitHub and extract it to a folder you can keep.
+| Browser | Default ZIP | Candidate ZIP for testing only |
+| --- | --- | --- |
+| Chrome and Edge | [phishguard-2.0.0.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.0.0/phishguard-2.0.0.zip) | [phishguard-2.0.0-candidate.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.0.0/phishguard-2.0.0-candidate.zip) |
+| Firefox | [phishguard-2.0.0-firefox.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.0.0/phishguard-2.0.0-firefox.zip) | [phishguard-2.0.0-firefox-candidate.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.0.0/phishguard-2.0.0-firefox-candidate.zip) |
+
+The two **-candidate** ZIPs are only for evaluating the experimental v2 model. [Model comparison](MODEL_CARD.md#v200-fusion-candidate)
+
+### Chrome and Edge
+
+1. Download the Chrome and Edge ZIP from the table and extract it to a folder you can keep.
 2. Open the extensions page in your browser. Use `chrome://extensions` in **Chrome** or `edge://extensions` in **Edge**.
 3. Turn on **Developer mode**, click **Load unpacked**, and select the extracted folder that directly contains `manifest.json`.
 4. Open the browser's **Extensions** menu and pin PhishGuard for quick access.
 
 Keep the extracted folder in place so the browser can continue loading the extension. See the official instructions for [Chrome](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) and [Edge](https://learn.microsoft.com/en-us/microsoft-edge/extensions-chromium/getting-started/extension-sideloading#locally-installing-and-running-an-extension).
+
+### Firefox
+
+1. Download the Firefox ZIP from the table.
+2. Open `about:debugging#/runtime/this-firefox` and click **Load Temporary Add-on**.
+3. Select the ZIP you downloaded.
+
+The Firefox build runs in regular windows only. Load the ZIP again after restarting Firefox. [Firefox temporary installation guide](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/)
 
 The interface follows the browser's display language. Vietnamese browsers use Vietnamese. English is the fallback for other languages.
 
@@ -53,7 +70,7 @@ A `!` badge means the model failed after a retry. Open the popup and use **Reloa
 
 The extension counts completed scores from regular browsing, including automatic and manual checks. Several checks can target the same URL. A warning counts once the browser commits navigation to its warning page. The dashboard stores totals locally across restarts and skips private windows. **Clear statistics** resets the counters and excludes checks already underway. See the [privacy policy](PRIVACY.md).
 
-If you explicitly allow PhishGuard in a private window, automatic warnings and manual checks are available there. Private windows offer **Continue once**. Session exceptions and the dashboard are available in regular windows.
+If you allow PhishGuard in Chrome Incognito or Edge InPrivate, automatic warnings and manual checks are available there. Private windows offer **Continue once**. Session exceptions and the dashboard are available in regular windows.
 
 ## Model and evaluation
 
@@ -96,7 +113,7 @@ npm run test:e2e:incognito -- edge extension
 
 Set `PHISHGUARD_BROWSER_PATH` for a browser installed outside the default Windows path. The regular Edge E2E suite uses a matching [Edge WebDriver](https://developer.microsoft.com/en-us/microsoft-edge/tools/webdriver/) on `PATH` or in `PHISHGUARD_EDGE_DRIVER`. The separate incognito suite enables incognito access in a temporary test profile.
 
-### v2.0.0 development builds
+### Build v2.0.0 packages from source
 
 ```sh
 npm run build
@@ -105,10 +122,6 @@ python package_extension.py --browser firefox
 python package_extension.py --candidate
 python package_extension.py --browser firefox --candidate
 ```
-
-Use the Chromium ZIP for Chrome and Edge. The experimental Firefox ZIP targets regular windows. Extract it, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, and select its `manifest.json`. [Firefox temporary installation guide](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/)
-
-The **-candidate** archives run the experimental v2 fusion model. The default builds use the v1.4 detector. See the [model comparison](MODEL_CARD.md#v200-fusion-candidate) before using the candidate.
 
 ## JavaScript SDK and CLI
 
