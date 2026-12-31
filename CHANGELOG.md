@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.0 — In development
+## [2.0.0](https://github.com/EnTee6/PhishGuard/releases/tag/v2.0.0)
 
 - Added an experimental Firefox build for regular windows with local inference in a dedicated worker.
 - Trained a new fusion model and added separate evaluation packages for it. The default packages retain the v1.4 detector while the candidate is evaluated at the browser warning threshold.
