@@ -1,0 +1,41 @@
+{
+  "models": [
+    "xgb",
+    "rf",
+    "svm"
+  ],
+  "coef": [
+    4.022710433988813,
+    -3.9492447256810688,
+    4.755948464918668,
+    -0.2091252289371794,
+    0.7529268628058228,
+    -0.05482826289951093
+  ],
+  "intercept": -2.113347042476111,
+  "threshold_fpr_0.1pct": 0.9654686436047415,
+  "seed": 42,
+  "rf_params": {
+    "trees": 80,
+    "depth": 12,
+    "leaf": 20
+  },
+  "onnx_models": [
+    "xgb",
+    "rf"
+  ],
+  "ngram": {
+    "model": "svm",
+    "n_features": 65536,
+    "ngram_range": [
+      3,
+      5
+    ],
+    "bias": 2.1401247903839247,
+    "weights_file": "ngram_w.bin"
+  },
+  "note": "Inputs are base probabilities followed by their clipped logits in model order.",
+  "model_version": "2.0.0",
+  "logit_epsilon": 1e-06,
+  "base_model_sha256": "cf855e2575ea94a9e3fb66bb10282631e699fc620270ffce80b673af07925785"
+}

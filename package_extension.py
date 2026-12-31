@@ -1,14 +1,31 @@
 """ZIP the built extension for a GitHub release without committing build artifacts."""
 
+import argparse
 import json
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+
+from model_artifacts import model_fingerprint
 
 ROOT = Path(__file__).resolve().parent
 EXTENSION = ROOT / "extension"
 
 
+def candidate_overrides(model_dir, metadata):
+    candidate = json.loads(metadata)
+    if not isinstance(candidate, dict) or candidate.get("base_model_sha256") != model_fingerprint(model_dir):
+        raise ValueError("Candidate requires the exact base model used during training. Rebuild with the bundled model.")
+    model_id = model_fingerprint(model_dir, metadata=metadata)[:12]
+    return {
+        "model/meta.json": metadata,
+        "model/info.json": (json.dumps({"id": model_id}) + "\n").encode(),
+    }
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--candidate", action="store_true", help="Package the v2 experimental fusion model")
+    args = parser.parse_args()
     manifest = json.loads((EXTENSION / "manifest.json").read_text(encoding="utf-8"))
     required = [
         "model/rf.onnx", "model/xgb.onnx", "model/ngram_w.bin", "model/meta.json",
@@ -21,7 +38,17 @@ def main():
     if missing:
         raise SystemExit(f"Chạy npm run build trước khi đóng gói. Thiếu {', '.join(missing)}")
 
-    output = ROOT / "dist" / f"phishguard-{manifest['version']}.zip"
+    overrides = {}
+    suffix = ""
+    if args.candidate:
+        suffix += "-candidate"
+        metadata = (ROOT / "outputs_export" / "v2_meta.json").read_bytes()
+        try:
+            overrides.update(candidate_overrides(EXTENSION / "model", metadata))
+        except ValueError as error:
+            parser.error(str(error))
+
+    output = ROOT / "dist" / f"phishguard-{manifest['version']}{suffix}.zip"
     output.parent.mkdir(exist_ok=True)
     entries = {p.relative_to(EXTENSION).as_posix(): p for p in EXTENSION.rglob("*") if p.is_file()}
     entries["LICENSE"] = ROOT / "LICENSE"
@@ -29,7 +56,8 @@ def main():
         for name, file in sorted(entries.items()):
             entry = ZipInfo(name)
             entry.external_attr = 0o644 << 16
-            archive.writestr(entry, file.read_bytes(), compress_type=ZIP_DEFLATED)
+            content = overrides[name] if name in overrides else file.read_bytes()
+            archive.writestr(entry, content, compress_type=ZIP_DEFLATED)
     print(output.relative_to(ROOT))
 
 

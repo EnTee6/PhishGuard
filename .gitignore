@@ -20,6 +20,8 @@ __pycache__/
 !/outputs_export/phresh_metrics.json
 !/outputs_export/export_report.json
 !/outputs_export/scores.npz
+!/outputs_export/v2_meta.json
+!/outputs_export/v2_report.json
 /cache_phresh*.npz
 /cache_phresh*.npz.json
 /*.csv

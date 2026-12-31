@@ -19,6 +19,16 @@ export class PhishEnsemble {
     const meta = JSON.parse(new TextDecoder().decode(await readBytes("meta.json")));
     const threshold = meta["threshold_fpr_0.1pct"];
     if (!Number.isFinite(threshold) || threshold <= 0 || threshold > 1) throw new Error("Invalid threshold");
+    const epsilon = meta.logit_epsilon;
+    if ((epsilon !== undefined || meta.model_version === "2.0.0")
+        && (!Number.isFinite(epsilon) || epsilon <= 0 || epsilon >= 0.5)) {
+      throw new Error("Invalid fusion logit epsilon");
+    }
+    const inputCount = Array.isArray(meta.models) ? meta.models.length * (epsilon === undefined ? 1 : 2) : 0;
+    if (!inputCount || !Array.isArray(meta.coef) || meta.coef.length !== inputCount
+        || !meta.coef.every(Number.isFinite) || !Number.isFinite(meta.intercept)) {
+      throw new Error("Invalid fusion coefficients or intercept");
+    }
     const sessions = {};
     for (const name of meta.onnx_models) {
       const bytes = new Uint8Array(await readBytes(`${name}.onnx`));
@@ -50,8 +60,17 @@ export class PhishEnsemble {
         ? ngramProba(full, this.ngramWeights, this.meta.ngram)
         : await this._onnxProba(name, features);
     }
+    const inputs = this.meta.models.map(name => base[name]);
+    const epsilon = this.meta.logit_epsilon;
+    if (epsilon !== undefined) {
+      const logits = inputs.map(score => {
+        const clipped = Math.min(1 - epsilon, Math.max(epsilon, score));
+        return Math.log(clipped / (1 - clipped));
+      });
+      inputs.push(...logits);
+    }
     let z = this.meta.intercept;
-    this.meta.models.forEach((name, i) => { z += this.meta.coef[i] * base[name]; });
+    inputs.forEach((value, i) => { z += this.meta.coef[i] * value; });
     const p = sigmoid(z);
     if (!Number.isFinite(p)) throw new Error("Invalid model score");
     return { p, isPhishing: p >= this.meta["threshold_fpr_0.1pct"], base };

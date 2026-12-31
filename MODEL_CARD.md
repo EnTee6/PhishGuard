@@ -2,7 +2,7 @@
 
 | Field | Detail |
 | --- | --- |
-| Shipped model | Stacked URL classifier packaged in `outputs_export/`. v1.2.0, v1.3.0, and v1.4.0 use the same model files and warning threshold as v1.1.3. The dashboard model ID is derived from the bundled model files. |
+| Default model | Stacked URL classifier packaged in `outputs_export/`. The v2.0.0 development build uses the same default model and warning threshold as v1.4.0. The dashboard model ID is derived from the bundled model files. |
 | Inputs | An HTTP(S) URL. The classifier derives 33 lexical URL features and hashed character 3–5 grams with 65,536 dimensions. It does not inspect page content. |
 | Architecture | XGBoost and Random Forest (ONNX), a linear SVM evaluated in JavaScript, and a logistic regression combiner. |
 | Intended use | On-device phishing triage and warnings for top-level browser navigation and manual URL checks. |
@@ -37,6 +37,25 @@ Run `python benchmark_temporal.py --data phreshphish_urls.parquet` to break down
 | 2025-12 | 1,017 | 0.00% | — | 0.2950% |
 
 The holdout spans September 8 through December 16, 2025. The class balance varies by month, and the December cohort has zero phishing samples, so recall is undefined for December. These figures measure historical performance on PhreshPhish.
+
+### v2.0.0 fusion candidate
+
+The candidate uses the frozen XGBoost, random forest, and n-gram SVM outputs. A new logistic regression combines their probabilities and clipped log-odds. The fusion model was fitted on 84,616 rows from July 1 through August 15, 2025. The warning threshold was selected separately on 40,577 rows from August 16 through September 7 to target a 0.1% false-positive rate.
+
+| Metric on the 168,060-URL holdout | Default | Candidate |
+| --- | ---: | ---: |
+| ROC-AUC | 0.9754 | 0.9777 |
+| Brier score | 0.0470 | 0.0455 |
+| Recall at each model's warning threshold | 60.64% | 44.79% |
+| False-positive rate at each model's warning threshold | 0.1074% | 0.1403% |
+
+The candidate has lower recall and more false positives at its chosen warning threshold. Use the candidate package to evaluate it while the default package continues to use the v1.4 detector. See [training entry point](train_v2_model.py) and [evaluation output](outputs_export/v2_report.json).
+
+The training report and candidate metadata record the SHA-256 fingerprint of the frozen base model files. Packaging verifies those files before bundling the candidate.
+
+```sh
+python train_v2_model.py --data phreshphish_urls.parquet --cache cache_phresh_v2.npz --cache-ngram cache_phresh_ngram_v2.npz --out reproduction/v2_candidate
+```
 
 ## Limitations
 
