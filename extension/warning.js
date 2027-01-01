@@ -68,3 +68,9 @@ document.getElementById("copy").addEventListener("click", async (e) => {
     btn.textContent = t("warning_copy_error");
   }
 });
+
+if (params.has("id")) {
+  api.runtime.sendMessage({ type: "warning-opened" }).catch(error => {
+    console.warn("PhishGuard: could not confirm warning page", error);
+  });
+}

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.1
+
+- Fixed intermittent Firefox dashboard undercounts during process switches. A matching warning commit counts once even if the tab closes before page confirmation, and a delayed commit from the source document no longer discards the warning.
+- Preserved warnings when Firefox restarts a same-URL navigation during a process switch and the replacement navigation commits.
+
 ## [2.0.0](https://github.com/EnTee6/PhishGuard/releases/tag/v2.0.0)
 
 - Added an experimental Firefox build for regular windows with local inference in a dedicated worker.

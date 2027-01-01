@@ -39,6 +39,7 @@ const browser = edge?.browser ?? await puppeteer.launch({
 });
 
 // Firefox BiDi can miss lifecycle events when switching between web and extension realms.
+// Check the page's own initialized content without waiting for unrelated resources.
 async function waitForFirefoxDocument(page, matches, description) {
   const deadline = performance.now() + 12000;
   let last;
@@ -46,13 +47,13 @@ async function waitForFirefoxDocument(page, matches, description) {
     try {
       last = await page.evaluate(() => ({
         url: location.href,
-        ready: document.readyState === "complete",
+        readyState: document.readyState,
         title: document.title,
         popup: Boolean(document.getElementById("status")),
         warning: Boolean(document.getElementById("back") && document.getElementById("go")),
         target: document.getElementById("url")?.textContent,
       }));
-      if (last.ready && matches(last)) return;
+      if (last.readyState !== "loading" && matches(last)) return;
     } catch (error) {
       if (!/no such (?:frame|realm)|execution context (?:was destroyed|is not available)|right-hand side of 'in' should be an object, got null/i.test(error.message)) throw error;
       last = error.message;
@@ -108,42 +109,66 @@ try {
     }
   });
   const warningUrl = base + "warning.html?";
-  if (firefox) {
-    await page.mainFrame().browsingContext.navigate(sample.url, "none");
-    await waitForFirefoxDocument(page, state =>
-      state.warning && state.target === sample.url && state.url.startsWith(warningUrl)
-        && new URL(state.url).searchParams.get("url") === sample.url, "the matching warning");
-    await page.evaluate(() => {
-      const button = document.getElementById("go");
-      if (!button || button.disabled) throw new Error("Continue once is unavailable.");
-      button.click();
-    });
-    await waitForFirefoxDocument(page, state => state.url === sample.url && state.title === "Offline test",
-      "the offline destination after Continue once");
-    const warnings = await popup.evaluate(async () => {
+  const warningIds = new Set();
+  for (const expected of [1, 2, 3]) {
+    if (firefox) {
+      await page.mainFrame().browsingContext.navigate(sample.url, "none");
+      await waitForFirefoxDocument(page, state =>
+        state.warning && state.target === sample.url && state.url.startsWith(warningUrl)
+          && new URL(state.url).searchParams.get("url") === sample.url, `the matching warning #${expected}`);
+    } else {
+      await page.goto(sample.url, { waitUntil: "domcontentloaded" }).catch(error => {
+        if (!/abort|interrupt/i.test(error.message)) throw error;
+      });
+      await page.waitForSelector("#back", { timeout: 10000 });
+    }
+    const openedUrl = await page.evaluate(() => location.href);
+    assert.ok(openedUrl.startsWith(warningUrl));
+    assert.equal(new URL(openedUrl).searchParams.get("url"), sample.url);
+    const id = new URL(openedUrl).searchParams.get("id");
+    assert.ok(id && !warningIds.has(id), "Each warning must have a fresh identifier.");
+    warningIds.add(id);
+
+    if (expected === 3) {
+      await page.close();
+    } else if (firefox) {
+      await page.evaluate(() => {
+        const button = document.getElementById("go");
+        if (!button || button.disabled) throw new Error("Continue once is unavailable.");
+        button.click();
+      });
+      await waitForFirefoxDocument(page, state => state.url === sample.url && state.title === "Offline test",
+        "the offline destination after Continue once");
+    } else {
+      await page.click("#go");
+      await page.waitForFunction(url => location.href === url, { timeout: 10000 }, sample.url);
+    }
+    const warnings = await popup.evaluate(async expectedCount => {
       const api = globalThis.browser ?? globalThis.chrome;
       const deadline = performance.now() + 3000;
+      let count;
       do {
         const { statistics } = await api.storage.local.get("statistics");
-        if (statistics?.warnings) return statistics.warnings;
+        count = statistics?.warnings ?? 0;
+        if (count >= expectedCount) break;
         await new Promise(resolve => setTimeout(resolve, 50));
       } while (performance.now() < deadline);
-      return 0;
-    });
-    assert.equal(warnings, 1, "The committed warning must be counted exactly once.");
-  } else {
-    await page.goto(sample.url, { waitUntil: "domcontentloaded" }).catch(error => {
-      if (!/abort|interrupt/i.test(error.message)) throw error;
-    });
-    await page.waitForSelector("#back", { timeout: 10000 });
-    assert.ok(page.url().startsWith(warningUrl));
-    assert.equal(new URL(page.url()).searchParams.get("url"), sample.url);
-    await page.click("#go");
-    await page.waitForFunction(url => location.href === url, { timeout: 10000 }, sample.url);
+      return count;
+    }, expected);
+    assert.equal(warnings, expected, "Each opened warning must be counted exactly once.");
+
+    if (expected < 3) {
+      if (firefox) {
+        await page.mainFrame().browsingContext.navigate("about:blank", "none");
+        await waitForFirefoxDocument(page, state => state.url === "about:blank", "the blank page");
+      } else {
+        await page.goto("about:blank");
+      }
+    }
   }
   assert.ifError(interceptionError);
 
-  console.log(`${await browser.version()}: ${meta.model_version ? "v2 candidate" : "default model"} score parity, warning and one-time exception passed`);
+  console.log(`${await browser.version()}: ${meta.model_version ? "v2 candidate" : "default model"} score parity, warning totals, one-time exceptions and tab close passed`);
 } finally {
   if (edge) await edge.close();
   else await browser.close();

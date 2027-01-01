@@ -66,6 +66,24 @@ jobs:
           PY
           node tests/test_onnx_web.mjs test-results/ci-candidate/model tests/fixtures/v2_model_cases.json
 
+      - name: Run both Firefox packages in Firefox 140
+        shell: bash
+        run: |
+          firefox_archive="$RUNNER_TEMP/firefox-140.0.tar.xz"
+          curl --fail --silent --show-error --location --retry 3 \
+            --output "$firefox_archive" \
+            https://archive.mozilla.org/pub/firefox/releases/140.0/linux-x86_64/en-US/firefox-140.0.tar.xz
+          echo "ca3469774734743b878bca2cfb7efb7b8a8eb4a3c15c2f1f427fbc0472ad3f6e  $firefox_archive" | sha256sum --check
+          tar -xJf "$firefox_archive" -C "$RUNNER_TEMP"
+          export PHISHGUARD_BROWSER_PATH="$RUNNER_TEMP/firefox/firefox"
+          "$PHISHGUARD_BROWSER_PATH" --version
+
+          version="$(node -p 'require("./package.json").version')"
+          python3 -m zipfile -e "dist/phishguard-${version}-firefox.zip" test-results/ci-firefox
+          python3 -m zipfile -e "dist/phishguard-${version}-firefox-candidate.zip" test-results/ci-firefox-candidate
+          node tests/e2e_model_browser.mjs firefox test-results/ci-firefox tests/fixtures/feature_parity_cases.json
+          node tests/e2e_model_browser.mjs firefox test-results/ci-firefox-candidate tests/fixtures/v2_model_cases.json
+
   python-cache-tests:
     name: Python cache tests (Python 3.14)
     runs-on: ubuntu-latest

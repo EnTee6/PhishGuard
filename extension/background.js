@@ -5,6 +5,7 @@ const useOffscreen = Boolean(api.offscreen && api.runtime.getContexts);
 let workerModel;
 
 const OFFSCREEN_URL = "offscreen.html";
+const FIREFOX_NAVIGATION_ABORT = "Error code 2152398850"; // NS_BINDING_ABORTED
 const privateContext = api.extension?.inIncognitoContext === true;
 let creating = null;
 
@@ -220,6 +221,12 @@ async function recordStatistic(check, event, ms) {
 const navigation = new Map();
 const once = new Map();
 const pendingWarnings = new Map();
+
+function countWarning(tabId, warning) {
+  pendingWarnings.delete(tabId);
+  recordStatistic(warning.check, "warning");
+}
+
 api.tabs.onRemoved.addListener((tabId) => {
   once.delete(tabId);
   pendingWarnings.delete(tabId);
@@ -229,9 +236,14 @@ api.tabs.onRemoved.addListener((tabId) => {
 api.webNavigation.onCommitted.addListener((d) => {
   if (d.frameId !== 0) return;
   const warning = pendingWarnings.get(d.tabId);
-  pendingWarnings.delete(d.tabId);
-  if (warning?.url === d.url && !warning.failed) recordStatistic(warning.check, "warning");
+  // A delayed commit from the document that triggered this warning can arrive
+  // while the warning opens. A new navigation to the same URL still clears it.
+  if (warning?.sourceUrl === d.url &&
+      (!d.documentId || !warning.sourceDocumentId || warning.sourceDocumentId === d.documentId)) return;
+  if (warning?.url !== d.url) pendingWarnings.delete(d.tabId);
+  else if (!warning.failed) countWarning(d.tabId, warning);
   const current = navigation.get(d.tabId);
+  if (current?.url === d.url) current.documentId = d.documentId;
   if (current?.url === d.url && current.oneTimeGrant && once.get(d.tabId) === current.oneTimeGrant) {
     once.delete(d.tabId);
   }
@@ -242,10 +254,17 @@ api.webNavigation.onCommitted.addListener((d) => {
 });
 api.webNavigation.onErrorOccurred.addListener((d) => {
   if (d.frameId !== 0) return;
+  const firefoxAbort = api.runtime.getBrowserInfo && d.error === FIREFOX_NAVIGATION_ABORT;
   const warning = pendingWarnings.get(d.tabId);
-  if (warning?.url === d.url) warning.failed = true;
+  // Firefox can abort an attempt while moving the warning to the extension
+  // process. A later commit to this unique warning URL confirms it opened.
+  if (warning?.url === d.url && !firefoxAbort) warning.failed = true;
   const current = navigation.get(d.tabId);
-  if (current?.url === d.url) current.finish(false);
+  if (current?.url !== d.url) return;
+  // Firefox can deliver the old abort after starting the replacement in another process.
+  // Wait for a matching commit or a new destination when the two starts use the same URL.
+  if (current.restarted && firefoxAbort) return;
+  current.finish(false);
 });
 
 async function handleNavigation(d, alreadyCommitted = false) {
@@ -254,11 +273,15 @@ async function handleNavigation(d, alreadyCommitted = false) {
   // Firefox can abort and restart the same warning page while switching processes.
   if (warning?.url === d.url) warning.failed = false;
   else pendingWarnings.delete(d.tabId);
-  navigation.get(d.tabId)?.finish(false);
-  const current = { url: d.url };
+  const previous = navigation.get(d.tabId);
+  previous?.finish(false);
+  const current = { url: d.url, restarted: previous?.url === d.url };
   const committed = new Promise(resolve => { current.finish = resolve; });
   navigation.set(d.tabId, current);
-  if (alreadyCommitted) current.finish(true);
+  if (alreadyCommitted) {
+    current.documentId = d.documentId;
+    current.finish(true);
+  }
   const grant = once.get(d.tabId);
   if (grant?.url === d.url && grant.until > Date.now()) {
     // Duplicate start events for the same URL share the grant until it commits.
@@ -287,8 +310,11 @@ async function handleNavigation(d, alreadyCommitted = false) {
         await recordStatistic(check, "badge");
         return;
       }
-      const q = new URLSearchParams({ url: d.url, p: r.p, t: r.threshold });
-      const warning = { url: api.runtime.getURL(`warning.html?${q}`), check };
+      const q = new URLSearchParams({ url: d.url, p: r.p, t: r.threshold, id: crypto.randomUUID() });
+      const warning = {
+        url: api.runtime.getURL(`warning.html?${q}`), check,
+        sourceUrl: current.url, sourceDocumentId: current.documentId,
+      };
       pendingWarnings.set(d.tabId, warning);
       try {
         await api.tabs.update(d.tabId, { url: warning.url });
@@ -308,6 +334,14 @@ api.webNavigation.onBeforeNavigate.addListener(d => handleNavigation(d));
 // Only the warning page for the exact target can grant an exception.
 api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (sender.id !== api.runtime.id) return;
+
+  if (msg?.type === "warning-opened") {
+    const tabId = sender.tab?.id;
+    if (sender.frameId !== 0 || !Number.isInteger(tabId)) return;
+    const warning = pendingWarnings.get(tabId);
+    if (warning && warning.url === sender.url) countWarning(tabId, warning);
+    return;
+  }
 
   if (msg?.type === "retry-model") {
     warmup(true).then(sendResponse);

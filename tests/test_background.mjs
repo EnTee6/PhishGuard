@@ -1,10 +1,11 @@
 // node --test tests/test_background.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { webcrypto } from 'node:crypto';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-function setup({ incognito = false } = {}) {
+function setup({ incognito = false, firefox = false } = {}) {
   let navigate, remove, commit, navigationError, message, installed, enabled = true;
   const session = { allow: {} }, settings = {}, badges = new Map(), privateTabs = new Set();
   const frames = new Map(), pending = new Map(), updates = [];
@@ -14,6 +15,7 @@ function setup({ incognito = false } = {}) {
     i18n: { getMessage: key => key },
     runtime: {
       id: 'test', getURL: p => `chrome-extension://test/${p}`,
+      ...(firefox ? { getBrowserInfo: async () => ({ name: 'Firefox' }) } : {}),
       getContexts: async () => [{}],
       sendMessage: ({ url }) => new Promise(resolve => pending.set(url, resolve)),
       onInstalled: { addListener(fn) { installed = fn; } }, onStartup: event,
@@ -50,22 +52,30 @@ function setup({ incognito = false } = {}) {
     },
   };
   vm.runInNewContext(fs.readFileSync(new URL('../extension/background.js', import.meta.url), 'utf8'),
-    { chrome, console: { warn() {} }, URL, URLSearchParams, performance, setTimeout, clearTimeout });
+    { chrome, console: { warn() {} }, crypto: webcrypto, URL, URLSearchParams, performance, setTimeout, clearTimeout });
   return {
     pending, updates, frames, chrome, badges, session, settings, installed, privateTabs,
     send(msg, tabId = 1, target = msg.url, page = "warning.html?url=" + encodeURIComponent(target)) {
       const url = chrome.runtime.getURL(page);
       return new Promise(resolve => message(msg, { id: 'test', tab: { id: tabId }, url, frameId: 0 }, resolve));
     },
+    warningOpened(url, tabId = 1, frameId = 0) {
+      message({ type: 'warning-opened' }, { id: 'test', tab: { id: tabId }, url, frameId }, () => {});
+    },
     setEnabled(v) { enabled = v; },
-    start(url, tabId = 1, committed = true) {
+    start(url, tabId = 1, committed = true, documentId) {
       frames.set(tabId, { url });
       const result = navigate({ tabId, frameId: 0, url });
-      if (committed) commit({ tabId, frameId: 0, url });
+      if (committed) commit({ tabId, frameId: 0, url, documentId });
       return result;
     },
-    commit(url, tabId = 1) { frames.set(tabId, { url }); commit({ tabId, frameId: 0, url }); },
-    error(tabId = 1, url = frames.get(tabId)?.url) { navigationError({ tabId, frameId: 0, url }); },
+    commit(url, tabId = 1, documentId) {
+      frames.set(tabId, { url });
+      commit({ tabId, frameId: 0, url, documentId });
+    },
+    error(tabId = 1, url = frames.get(tabId)?.url, error) {
+      navigationError({ tabId, frameId: 0, url, error });
+    },
     close(tabId = 1) { frames.delete(tabId); remove(tabId); },
     resolve(url, phishing = true) { pending.get(url)({ ok: true, isPhishing: phishing, p: .999, threshold: .99 }); },
   };
@@ -140,6 +150,24 @@ test('failed navigation cancels pending warning', async () => {
   await waitPending(s, A); s.error(); s.resolve(A); await done;
   assert.equal(s.updates.length, 0);
 });
+
+for (const [error, commits, count] of [
+  ['Error code 2152398850', true, 1],
+  ['Error code 2152398850', false, 0],
+  ['Error code 2152398878', true, 0],
+]) {
+  test(`Firefox warnings after duplicate navigation and ${error}, commit=${commits}`, async () => {
+    const s = setup({ firefox: true });
+    s.chrome.runtime.sendMessage = async () => ({ ok: true, isPhishing: true, p: .999, threshold: .993, ms: 3 });
+    const first = s.start(A, 1, false);
+    const second = s.start(A, 1, false);
+    s.error(1, A, error);
+    if (commits) s.commit(A);
+    else s.close();
+    await Promise.all([first, second]);
+    assert.equal(s.updates.length, count);
+  });
+}
 
 test('missing tab/frame is handled without redirect', async () => {
   const s = setup(), done = s.start(A);
@@ -416,6 +444,96 @@ test('statistics count a warning restarted after an aborted process transition',
   assert.equal(s.settings.statistics.warnings, 1);
 });
 
+test('the loaded warning is counted when a late abort masks the restarted navigation', async () => {
+  const s = setup();
+  s.chrome.runtime.sendMessage = async () => ({ ok: true, isPhishing: true, p: .999, threshold: .993, ms: 3 });
+  await s.start(A);
+  const warningUrl = s.updates[0][1];
+  await s.start(warningUrl, 1, false);
+  await s.start(warningUrl, 1, false);
+  s.error(1, warningUrl);
+  s.commit(warningUrl);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(s.settings.statistics.warnings, 0);
+
+  s.warningOpened(warningUrl);
+  s.warningOpened(warningUrl);
+  s.commit(warningUrl);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(s.settings.statistics.warnings, 1);
+});
+
+for (const exit of ['navigation', 'tab close']) {
+  test(`a restarted Firefox warning is counted before ${exit} even if page confirmation is delayed`, async () => {
+    const s = setup({ firefox: true });
+    s.chrome.runtime.sendMessage = async () => ({ ok: true, isPhishing: true, p: .999, threshold: .993, ms: 3 });
+    await s.start(A);
+    const warningUrl = s.updates[0][1];
+    await s.start(warningUrl, 1, false);
+    await s.start(warningUrl, 1, false);
+    s.error(1, warningUrl, 'Error code 2152398850');
+    s.commit(warningUrl);
+
+    if (exit === 'tab close') s.close();
+    else await s.start('about:blank');
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(s.settings.statistics.warnings, 1);
+
+    s.warningOpened(warningUrl);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(s.settings.statistics.warnings, 1);
+  });
+}
+
+for (const documentId of [undefined, 'source-document']) {
+  test(`a commit from the source document does not cancel its warning (documentId=${documentId})`, async () => {
+    const s = setup({ firefox: true });
+    s.chrome.runtime.sendMessage = async () => ({ ok: true, isPhishing: true, p: .999, threshold: .993, ms: 3 });
+    await s.start(A, 1, true, documentId);
+    const warningUrl = s.updates[0][1];
+    s.commit(A, 1, documentId);
+    await s.start(warningUrl, 1, false);
+    s.commit(A, 1, documentId);
+    s.commit(warningUrl, 1, 'warning-document');
+    s.warningOpened(warningUrl);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(s.settings.statistics.warnings, 1);
+    assert.equal(s.updates.length, 1);
+  });
+}
+
+test('a different document at the source URL invalidates the old warning', async () => {
+  const s = setup({ firefox: true });
+  s.chrome.runtime.sendMessage = async () => ({ ok: true, isPhishing: true, p: .999, threshold: .993, ms: 3 });
+  await s.start(A, 1, true, 'source-document');
+  const warningUrl = s.updates[0][1];
+  s.commit(A, 1, 'replacement-document');
+  s.commit(warningUrl, 1, 'warning-document');
+  s.warningOpened(warningUrl);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(s.settings.statistics.warnings, 0);
+});
+
+test('only the latest warning in its original top-level tab can confirm display', async () => {
+  const s = setup();
+  s.chrome.runtime.sendMessage = async () => ({ ok: true, isPhishing: true, p: .999, threshold: .993, ms: 3 });
+  await s.start(A);
+  await s.start(A);
+  const previous = s.updates[0][1];
+  const warningUrl = s.updates[1][1];
+  assert.notEqual(previous, warningUrl);
+  s.warningOpened(previous);
+  s.warningOpened(warningUrl, 2);
+  s.warningOpened(warningUrl, 1, 1);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(s.settings.statistics.warnings, 0);
+
+  s.warningOpened(warningUrl);
+  s.commit(warningUrl);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(s.settings.statistics.warnings, 1);
+});
+
 for (const interruption of ["failed warning", "another navigation", "closed tab"]) {
   test(`statistics ignore a warning interrupted by ${interruption}`, async () => {
     const s = setup();
@@ -426,6 +544,7 @@ for (const interruption of ["failed warning", "another navigation", "closed tab"
     if (interruption === "another navigation") await s.start("about:blank");
     if (interruption === "closed tab") s.close();
     s.commit(warningUrl);
+    if (interruption !== "failed warning") s.warningOpened(warningUrl);
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(s.settings.statistics.warnings, 0);
     assert.equal(s.settings.statistics.checks, 1);
@@ -456,6 +575,19 @@ test('reset discards older checks awaiting tab context and older pending warning
   await s.start(B);
   assert.equal(s.settings.statistics.checks, 1);
   assert.equal(s.settings.statistics.warnings, 0);
+});
+
+test('warning page confirmation respects privacy and the dashboard reset', async () => {
+  const s = setup();
+  s.chrome.runtime.sendMessage = async () => ({ ok: true, isPhishing: true, p: .999, threshold: .993, ms: 3 });
+  s.privateTabs.add(2);
+  await s.start(A);
+  await s.start(A, 2);
+  assert.ok((await s.send({ type: 'reset-statistics' }, 1, '', 'dashboard.html')).ok);
+  s.warningOpened(s.updates[0][1]);
+  s.warningOpened(s.updates[1][1], 2);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(s.settings.statistics, undefined);
 });
 
 test('a completed check keeps its captured tab context if the tab closes during inference', async () => {
