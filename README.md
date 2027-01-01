@@ -13,14 +13,14 @@ PhishGuard is an experimental Manifest V3 extension for Chrome, Edge, and Firefo
 
 ## Install
 
-Install PhishGuard v2.0.0 for free from GitHub. Choose the default ZIP for your browser for everyday use.
+Install PhishGuard v2.0.1 for free from GitHub. Choose the default ZIP for your browser for everyday use.
 
 | Browser | Default ZIP | Candidate ZIP for testing only |
 | --- | --- | --- |
-| Chrome and Edge | [phishguard-2.0.0.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.0.0/phishguard-2.0.0.zip) | [phishguard-2.0.0-candidate.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.0.0/phishguard-2.0.0-candidate.zip) |
-| Firefox | [phishguard-2.0.0-firefox.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.0.0/phishguard-2.0.0-firefox.zip) | [phishguard-2.0.0-firefox-candidate.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.0.0/phishguard-2.0.0-firefox-candidate.zip) |
+| Chrome and Edge | [phishguard-2.0.1.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.0.1/phishguard-2.0.1.zip) | [phishguard-2.0.1-candidate.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.0.1/phishguard-2.0.1-candidate.zip) |
+| Firefox | [phishguard-2.0.1-firefox.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.0.1/phishguard-2.0.1-firefox.zip) | [phishguard-2.0.1-firefox-candidate.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.0.1/phishguard-2.0.1-firefox-candidate.zip) |
 
-The two **-candidate** ZIPs are only for evaluating the experimental v2 model. [Model comparison](MODEL_CARD.md#v200-fusion-candidate)
+Both ZIPs ending in **-candidate.zip** are for testing the experimental v2 model only. [Model comparison](MODEL_CARD.md#v200-fusion-candidate)
 
 ### Chrome and Edge
 
@@ -113,7 +113,7 @@ npm run test:e2e:incognito -- edge extension
 
 Set `PHISHGUARD_BROWSER_PATH` for a browser installed outside the default Windows path. The regular Edge E2E suite uses a matching [Edge WebDriver](https://developer.microsoft.com/en-us/microsoft-edge/tools/webdriver/) on `PATH` or in `PHISHGUARD_EDGE_DRIVER`. The separate incognito suite enables incognito access in a temporary test profile.
 
-### Build v2.0.0 packages from source
+### Build v2.0.1 packages from source
 
 ```sh
 npm run build

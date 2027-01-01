@@ -64,14 +64,14 @@ Khi bạn cho phép PhishGuard chạy trong Chrome Ẩn danh hoặc Edge InPriva
 
 ## Tải và cài đặt nhanh
 
-Bạn có thể cài miễn phí PhishGuard v2.0.0 từ GitHub. Chọn gói mặc định dành cho trình duyệt của bạn để dùng hằng ngày.
+Bạn có thể cài miễn phí PhishGuard v2.0.1 từ GitHub. Chọn gói mặc định dành cho trình duyệt của bạn để dùng hằng ngày.
 
 | Trình duyệt | ZIP mặc định | ZIP candidate chỉ để thử nghiệm |
 | --- | --- | --- |
-| Chrome và Edge | [phishguard-2.0.0.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.0.0/phishguard-2.0.0.zip) | [phishguard-2.0.0-candidate.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.0.0/phishguard-2.0.0-candidate.zip) |
-| Firefox | [phishguard-2.0.0-firefox.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.0.0/phishguard-2.0.0-firefox.zip) | [phishguard-2.0.0-firefox-candidate.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.0.0/phishguard-2.0.0-firefox-candidate.zip) |
+| Chrome và Edge | [phishguard-2.0.1.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.0.1/phishguard-2.0.1.zip) | [phishguard-2.0.1-candidate.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.0.1/phishguard-2.0.1-candidate.zip) |
+| Firefox | [phishguard-2.0.1-firefox.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.0.1/phishguard-2.0.1-firefox.zip) | [phishguard-2.0.1-firefox-candidate.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.0.1/phishguard-2.0.1-firefox-candidate.zip) |
 
-Hai gói có hậu tố **-candidate** chỉ dùng để đánh giá mô hình v2 thử nghiệm. [Kết quả đối chiếu mô hình](MODEL_CARD.md#v200-fusion-candidate)
+Hai gói có tên kết thúc bằng **-candidate.zip** chỉ dùng để thử nghiệm mô hình v2. [Kết quả đối chiếu mô hình](MODEL_CARD.md#v200-fusion-candidate)
 
 ### Chrome và Edge
 
@@ -159,7 +159,7 @@ npm run test:e2e:incognito -- edge extension
 * Bộ E2E cửa sổ thông thường trên **Edge** cần [Microsoft Edge WebDriver](https://developer.microsoft.com/en-us/microsoft-edge/tools/webdriver/) khớp phiên bản trình duyệt trên `PATH` hoặc trong `PHISHGUARD_EDGE_DRIVER`. Bộ kiểm thử ẩn danh bật quyền chạy ẩn danh trong một hồ sơ thử nghiệm riêng.
 * Đặt `PHISHGUARD_BROWSER_PATH` nếu trình duyệt cài ở đường dẫn khác. Các mẫu parity công khai do nhóm tạo cùng một số trang chủ công cộng.
 
-### Đóng gói v2.0.0 từ mã nguồn
+### Đóng gói v2.0.1 từ mã nguồn
 
 ```sh
 npm run build
