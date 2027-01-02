@@ -13,14 +13,14 @@ PhishGuard is an experimental Manifest V3 extension for Chrome, Edge, and Firefo
 
 ## Install
 
-Install PhishGuard v2.0.1 for free from GitHub. Choose the default ZIP for your browser for everyday use.
+Install PhishGuard v2.1.0 for free from GitHub. Choose the default ZIP for your browser for everyday use.
 
 | Browser | Default ZIP | Candidate ZIP for testing only |
 | --- | --- | --- |
-| Chrome and Edge | [phishguard-2.0.1.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.0.1/phishguard-2.0.1.zip) | [phishguard-2.0.1-candidate.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.0.1/phishguard-2.0.1-candidate.zip) |
-| Firefox | [phishguard-2.0.1-firefox.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.0.1/phishguard-2.0.1-firefox.zip) | [phishguard-2.0.1-firefox-candidate.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.0.1/phishguard-2.0.1-firefox-candidate.zip) |
+| Chrome and Edge | [phishguard-2.1.0.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.1.0/phishguard-2.1.0.zip) | [phishguard-2.1.0-candidate.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.1.0/phishguard-2.1.0-candidate.zip) |
+| Firefox 140+ | [phishguard-2.1.0-firefox.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.1.0/phishguard-2.1.0-firefox.zip) | [phishguard-2.1.0-firefox-candidate.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.1.0/phishguard-2.1.0-firefox-candidate.zip) |
 
-Both ZIPs ending in **-candidate.zip** are for testing the experimental v2 model only. [Model comparison](MODEL_CARD.md#v200-fusion-candidate)
+Both ZIPs ending in `-candidate.zip` are **for testing only**. [Model comparison](MODEL_CARD.md#v210-candidate-re-evaluation)
 
 ### Chrome and Edge
 
@@ -72,7 +72,7 @@ The extension counts completed scores from regular browsing, including automatic
 
 If you allow PhishGuard in Chrome Incognito or Edge InPrivate, automatic warnings and manual checks are available there. Private windows offer **Continue once**. Session exceptions and the dashboard are available in regular windows.
 
-### Optional protection in the v2.1.0 source build
+### Optional protection in v2.1.0
 
 - Open the dashboard and use **Block before connecting** to add a hostname. The browser can block that hostname and its subdomains in tabs and embedded pages using the request-blocking permission declared at installation. The list starts empty and works independently of automatic model warnings.
 - Use **Sign-in form protection** to select a site and grant access. Reload the site's pages to start. PhishGuard checks form structure locally, flags cross-origin sign-in destinations, and stops standard submissions of password forms on or to an insecure connection. Frame checks apply to authorized sites. Script-managed transfers and page content outside those checks can still occur.

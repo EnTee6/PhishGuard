@@ -60,7 +60,7 @@ Số liệu tính theo lượt chấm điểm, gồm kiểm tra tự động và
 
 Khi bạn cho phép PhishGuard chạy trong Chrome Ẩn danh hoặc Edge InPrivate, tiện ích hỗ trợ kiểm tra thủ công và cảnh báo tự động tại đó. Cửa sổ ẩn danh chỉ có lựa chọn **Tiếp tục một lần**. Ngoại lệ cả phiên và bảng thống kê chỉ có ở cửa sổ thông thường.
 
-### Bảo vệ tùy chọn trong bản mã nguồn v2.1.0
+### Bảo vệ tùy chọn trong v2.1.0
 
 - Mở bảng thống kê và dùng **Chặn trước khi kết nối** để thêm tên máy chủ. Trình duyệt dùng quyền chặn yêu cầu khai báo lúc cài đặt để chặn tên đó và các tên miền con trong tab lẫn trang nhúng. Danh sách ban đầu trống và hoạt động độc lập với cảnh báo tự động.
 - Dùng **Bảo vệ biểu mẫu đăng nhập** để chọn từng trang web, cấp quyền rồi tải lại trang. PhishGuard kiểm tra cấu trúc biểu mẫu cục bộ, báo khi đích đăng nhập khác nguồn và chặn lượt gửi biểu mẫu mật khẩu thông thường qua kết nối thiếu an toàn. Khung nhúng được kiểm tra ở các trang đã cấp quyền. Các lượt truyền dữ liệu do mã trang tự quản lý nằm ngoài phạm vi này.
@@ -70,14 +70,14 @@ Khi bạn cho phép PhishGuard chạy trong Chrome Ẩn danh hoặc Edge InPriva
 
 ## Tải và cài đặt nhanh
 
-Bạn có thể cài miễn phí PhishGuard v2.0.1 từ GitHub. Chọn gói mặc định dành cho trình duyệt của bạn để dùng hằng ngày.
+Bạn có thể cài miễn phí PhishGuard v2.1.0 từ GitHub. Chọn gói mặc định dành cho trình duyệt của bạn để dùng hằng ngày.
 
 | Trình duyệt | ZIP mặc định | ZIP candidate chỉ để thử nghiệm |
 | --- | --- | --- |
-| Chrome và Edge | [phishguard-2.0.1.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.0.1/phishguard-2.0.1.zip) | [phishguard-2.0.1-candidate.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.0.1/phishguard-2.0.1-candidate.zip) |
-| Firefox | [phishguard-2.0.1-firefox.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.0.1/phishguard-2.0.1-firefox.zip) | [phishguard-2.0.1-firefox-candidate.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.0.1/phishguard-2.0.1-firefox-candidate.zip) |
+| Chrome và Edge | [phishguard-2.1.0.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.1.0/phishguard-2.1.0.zip) | [phishguard-2.1.0-candidate.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.1.0/phishguard-2.1.0-candidate.zip) |
+| Firefox 140+ | [phishguard-2.1.0-firefox.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.1.0/phishguard-2.1.0-firefox.zip) | [phishguard-2.1.0-firefox-candidate.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.1.0/phishguard-2.1.0-firefox-candidate.zip) |
 
-Hai gói có tên kết thúc bằng **-candidate.zip** chỉ dùng để thử nghiệm mô hình v2. [Kết quả đối chiếu mô hình](MODEL_CARD.md#v200-fusion-candidate)
+Cả hai gói có tên kết thúc bằng `-candidate.zip` đều **chỉ dùng để thử nghiệm**. [Kết quả đối chiếu mô hình](MODEL_CARD.md#v210-candidate-re-evaluation)
 
 ### Chrome và Edge
 
