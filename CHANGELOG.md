@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.2.0 (unreleased)
+## [2.2.0](https://github.com/EnTee6/PhishGuard/releases/tag/v2.2.0)
 
 - Retrained the experimental fusion model with chronological model selection and a separate warning threshold calibration window.
 - On the same 168,060 historical test URLs, candidate recall rose from 44.79% to 61.64% and false positives fell from 128 to 65. The candidate remains experimental because results vary across months and hostname groups. [Evaluation and limitations](MODEL_CARD.md#v220-experimental-candidate)
