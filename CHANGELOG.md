@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.0
+## [2.1.0](https://github.com/EnTee6/PhishGuard/releases/tag/v2.1.0)
 
 - Added a local blocklist that can stop listed hostnames before the request, plus opt-in sign-in form checks for authorized sites.
 - Recheck same-document navigation, refresh the active URL on manual scans, and allow manual URL checks on internal hosts.
