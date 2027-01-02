@@ -70,14 +70,14 @@ Khi bạn cho phép PhishGuard chạy trong Chrome Ẩn danh hoặc Edge InPriva
 
 ## Tải và cài đặt nhanh
 
-Bạn có thể cài miễn phí PhishGuard v2.1.0 từ GitHub. Chọn gói mặc định dành cho trình duyệt của bạn để dùng hằng ngày.
+Bạn có thể cài miễn phí PhishGuard v2.2.0 từ GitHub. Chọn gói mặc định dành cho trình duyệt của bạn để dùng hằng ngày.
 
 | Trình duyệt | ZIP mặc định | ZIP candidate chỉ để thử nghiệm |
 | --- | --- | --- |
-| Chrome và Edge | [phishguard-2.1.0.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.1.0/phishguard-2.1.0.zip) | [phishguard-2.1.0-candidate.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.1.0/phishguard-2.1.0-candidate.zip) |
-| Firefox 140+ | [phishguard-2.1.0-firefox.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.1.0/phishguard-2.1.0-firefox.zip) | [phishguard-2.1.0-firefox-candidate.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.1.0/phishguard-2.1.0-firefox-candidate.zip) |
+| Chrome và Edge | [phishguard-2.2.0.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.2.0/phishguard-2.2.0.zip) | [phishguard-2.2.0-candidate.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.2.0/phishguard-2.2.0-candidate.zip) |
+| Firefox 140+ | [phishguard-2.2.0-firefox.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.2.0/phishguard-2.2.0-firefox.zip) | [phishguard-2.2.0-firefox-candidate.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.2.0/phishguard-2.2.0-firefox-candidate.zip) |
 
-Cả hai gói có tên kết thúc bằng `-candidate.zip` đều **chỉ dùng để thử nghiệm**. [Kết quả đối chiếu mô hình](MODEL_CARD.md#v210-candidate-re-evaluation)
+Cả hai gói có đuôi `-candidate.zip` đều dùng mô hình thử nghiệm và **chỉ dành cho việc kiểm thử**. [Kết quả đối chiếu mô hình](MODEL_CARD.md#v220-experimental-candidate)
 
 ### Chrome và Edge
 

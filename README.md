@@ -13,14 +13,14 @@ PhishGuard is an experimental Manifest V3 extension for Chrome, Edge, and Firefo
 
 ## Install
 
-Install PhishGuard v2.1.0 for free from GitHub. Choose the default ZIP for your browser for everyday use.
+Install PhishGuard v2.2.0 for free from GitHub. Choose the default ZIP for your browser for everyday use.
 
 | Browser | Default ZIP | Candidate ZIP for testing only |
 | --- | --- | --- |
-| Chrome and Edge | [phishguard-2.1.0.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.1.0/phishguard-2.1.0.zip) | [phishguard-2.1.0-candidate.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.1.0/phishguard-2.1.0-candidate.zip) |
-| Firefox 140+ | [phishguard-2.1.0-firefox.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.1.0/phishguard-2.1.0-firefox.zip) | [phishguard-2.1.0-firefox-candidate.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.1.0/phishguard-2.1.0-firefox-candidate.zip) |
+| Chrome and Edge | [phishguard-2.2.0.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.2.0/phishguard-2.2.0.zip) | [phishguard-2.2.0-candidate.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.2.0/phishguard-2.2.0-candidate.zip) |
+| Firefox 140+ | [phishguard-2.2.0-firefox.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.2.0/phishguard-2.2.0-firefox.zip) | [phishguard-2.2.0-firefox-candidate.zip](https://github.com/EnTee6/PhishGuard/releases/download/v2.2.0/phishguard-2.2.0-firefox-candidate.zip) |
 
-Both ZIPs ending in `-candidate.zip` are **for testing only**. [Model comparison](MODEL_CARD.md#v210-candidate-re-evaluation)
+Both `-candidate.zip` packages use the experimental model and are **for testing only**. [Model comparison](MODEL_CARD.md#v220-experimental-candidate)
 
 ### Chrome and Edge
 
