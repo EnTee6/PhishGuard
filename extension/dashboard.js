@@ -17,13 +17,18 @@ async function refreshDashboard() {
       disabled: t("popup_disabled"),
     }[status];
     byId("health").className = status;
-    for (const metric of ["checks", "warnings", "badges"]) {
+    for (const metric of [
+      "checks", "warnings", "badges", "automaticAttempts",
+      "automaticSkipped", "automaticFailures", "automaticTimeouts",
+    ]) {
       byId(metric).textContent = formatNumber(statistics[metric] ?? 0, 0);
     }
     byId("average").textContent = statistics.timedChecks
       ? `${formatNumber(statistics.totalMs / statistics.timedChecks, 1)} ms` : "—";
-    byId("exceptions").textContent = formatNumber(Object.keys(allow).length, 0);
-    byId("reset").disabled = !statistics.checks;
+    byId("warning-average").textContent = statistics.timedWarnings
+      ? `${formatNumber(statistics.totalWarningMs / statistics.timedWarnings, 1)} ms` : "—";
+    byId("exceptions").textContent = formatNumber(activeExceptionCount(allow), 0);
+    byId("reset").disabled = !Object.values(statistics).some(value => value > 0);
   } catch {
     if (refresh === refreshId) byId("dashboard-message").textContent = t("dashboard_read_error");
   }
@@ -58,4 +63,5 @@ if (api.extension.inIncognitoContext) {
     .then(({ id }) => { if (typeof id === "string") byId("model").textContent = id; })
     .catch(() => {}); // The model ID is optional if this build did not generate it.
   refreshDashboard();
+  import("./protection_settings.js").then(({ initProtectionSettings }) => initProtectionSettings(api));
 }

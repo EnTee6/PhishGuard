@@ -51,10 +51,13 @@ jobs:
           manifest = json.loads(Path("extension/manifest.json").read_text(encoding="utf-8"))
           with ZipFile(Path("dist") / f"phishguard-{manifest['version']}.zip") as archive:
               assert archive.read("LICENSE") == Path("LICENSE").read_bytes()
+              chromium = json.loads(archive.read("manifest.json"))
+              assert "declarativeNetRequest" in chromium["permissions"] and "host_permissions" not in chromium
           with ZipFile(Path("dist") / f"phishguard-{manifest['version']}-firefox.zip") as archive:
               firefox = json.loads(archive.read("manifest.json"))
               assert firefox["background"] == {"scripts": ["background.js"], "type": "module"}
               assert firefox["incognito"] == "not_allowed" and "offscreen" not in firefox["permissions"]
+              assert "declarativeNetRequest" in firefox["permissions"] and "host_permissions" not in firefox
               assert archive.read("LICENSE") == Path("LICENSE").read_bytes()
           with ZipFile(Path("dist") / f"phishguard-{manifest['version']}-candidate.zip") as archive:
               assert archive.read("model/meta.json") == Path("outputs_export/v2_meta.json").read_bytes()
@@ -83,6 +86,7 @@ jobs:
           python3 -m zipfile -e "dist/phishguard-${version}-firefox-candidate.zip" test-results/ci-firefox-candidate
           node tests/e2e_model_browser.mjs firefox test-results/ci-firefox tests/fixtures/feature_parity_cases.json
           node tests/e2e_model_browser.mjs firefox test-results/ci-firefox-candidate tests/fixtures/v2_model_cases.json
+          node tests/e2e_model_browser.mjs firefox test-results/ci-firefox tests/fixtures/feature_parity_cases.json --local-protection
 
   python-cache-tests:
     name: Python cache tests (Python 3.14)

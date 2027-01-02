@@ -1,0 +1,16 @@
+.phishguard-form-notice {
+  all: initial;
+  position: fixed;
+  z-index: 2147483647;
+  right: 12px;
+  bottom: 12px;
+  box-sizing: border-box;
+  max-width: min(440px, calc(100vw - 24px));
+  padding: 10px 14px;
+  border: 1px solid #f59e0b;
+  border-radius: 8px;
+  background: #1f2937;
+  color: #fff;
+  font: 600 14px/1.45 system-ui, sans-serif;
+  pointer-events: none;
+}

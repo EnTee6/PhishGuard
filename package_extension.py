@@ -37,6 +37,7 @@ def main():
         "_locales/en/messages.json", "_locales/vi/messages.json", "i18n.js", "url_signals.js",
         "dashboard.html", "dashboard.css", "dashboard.js", "model/info.json",
         "model_runtime.js", "worker_model.js", "inference_worker.js",
+        "protection_settings.js", "form_guard.js", "form_guard.css",
     ]
     missing = [name for name in required if not (EXTENSION / name).is_file()]
     if missing:

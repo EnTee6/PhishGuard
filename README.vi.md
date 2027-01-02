@@ -42,14 +42,14 @@ Tiện ích dùng tiếng Việt khi trình duyệt đặt tiếng Việt. Giao 
 
 | Điểm mô hình | Mức hiển thị | Hành động |
 | --- | --- | --- |
-| Dưới 50% | Rủi ro thấp | Hiển thị trong popup |
+| Dưới 50% | Điểm URL thấp | Hiển thị trong popup |
 | Từ 50% đến dưới 90% | Cần lưu ý | Hiển thị trong popup |
 | Từ 90% đến dưới ngưỡng cảnh báo | Đáng ngờ | Thêm dấu `?` trên biểu tượng của tab |
 | Đạt ngưỡng cảnh báo (xấp xỉ 99,324%) | Rủi ro cao | Chuyển sang trang cảnh báo |
 
-**Rời trang này** mở một tab trống mới và đóng tab cảnh báo. Lịch sử của tab mới bắt đầu từ trang trống. **Tiếp tục một lần** chỉ áp dụng cho lượt mở URL đó trong tab hiện tại. Nếu chọn bỏ qua trong phiên, tiện ích lưu URL trong bộ nhớ phiên và bỏ qua cảnh báo tự động cho đúng URL đó trên mọi tab. Có thể xóa toàn bộ ngoại lệ trong popup. Quét thủ công vẫn hoạt động với URL được miễn.
+**Rời trang này** mở một tab trống mới và đóng tab cảnh báo. Lịch sử của tab mới bắt đầu từ trang trống. **Tiếp tục một lần** chỉ áp dụng cho lượt mở URL đó trong tab hiện tại. Ngoại lệ trong phiên ở v2.1.0 áp dụng cho đúng URL trên mọi tab trong 30 phút và có thể xóa trong popup. Quét thủ công áp dụng được cho cả URL có ngoại lệ và URL nội bộ.
 
-Khi thấy dấu `!`, tiện ích không thể chấm điểm sau một lần thử lại. Mở popup và chọn **Tải lại mô hình**. Nhãn `TẮT` cho biết người dùng đã tắt cảnh báo tự động.
+Dấu `!` báo lượt kiểm tra lỗi hoặc hết thời gian. Bạn có thể mở popup và chọn **Tải lại mô hình**. Luồng tự động thử phục hồi mô hình sau một khoảng nghỉ. Nhãn `TẮT` cho biết người dùng đã tắt cảnh báo tự động.
 
 ### Dấu hiệu URL và thống kê cục bộ trong v1.3.0
 
@@ -59,6 +59,12 @@ Khi thấy dấu `!`, tiện ích không thể chấm điểm sau một lần th
 Số liệu tính theo lượt chấm điểm, gồm kiểm tra tự động và thủ công. Một URL có thể được kiểm tra nhiều lần. Cảnh báo chỉ được đếm khi trình duyệt xác nhận đã chuyển sang trang cảnh báo. Tiện ích giữ số liệu tổng hợp qua các lần khởi động và bỏ qua cửa sổ ẩn danh. **Xóa số liệu thống kê** đặt lại bộ đếm và loại bỏ các lượt kiểm tra đang chạy. Xem [chính sách riêng tư](PRIVACY.md#tiếng-việt).
 
 Khi bạn cho phép PhishGuard chạy trong Chrome Ẩn danh hoặc Edge InPrivate, tiện ích hỗ trợ kiểm tra thủ công và cảnh báo tự động tại đó. Cửa sổ ẩn danh chỉ có lựa chọn **Tiếp tục một lần**. Ngoại lệ cả phiên và bảng thống kê chỉ có ở cửa sổ thông thường.
+
+### Bảo vệ tùy chọn trong bản mã nguồn v2.1.0
+
+- Mở bảng thống kê và dùng **Chặn trước khi kết nối** để thêm tên máy chủ. Trình duyệt dùng quyền chặn yêu cầu khai báo lúc cài đặt để chặn tên đó và các tên miền con trong tab lẫn trang nhúng. Danh sách ban đầu trống và hoạt động độc lập với cảnh báo tự động.
+- Dùng **Bảo vệ biểu mẫu đăng nhập** để chọn từng trang web, cấp quyền rồi tải lại trang. PhishGuard kiểm tra cấu trúc biểu mẫu cục bộ, báo khi đích đăng nhập khác nguồn và chặn lượt gửi biểu mẫu mật khẩu thông thường qua kết nối thiếu an toàn. Khung nhúng được kiểm tra ở các trang đã cấp quyền. Các lượt truyền dữ liệu do mã trang tự quản lý nằm ngoài phạm vi này.
+- Bảng thống kê hiển thị lượt kiểm tra tự động bắt đầu, lượt bỏ qua, lỗi, timeout và thời gian trung bình từ sự kiện điều hướng đến lúc hiện cảnh báo. PhishGuard dành tối đa 15 giây để ra quyết định và yêu cầu mở cảnh báo.
 
 ---
 
@@ -159,7 +165,7 @@ npm run test:e2e:incognito -- edge extension
 * Bộ E2E cửa sổ thông thường trên **Edge** cần [Microsoft Edge WebDriver](https://developer.microsoft.com/en-us/microsoft-edge/tools/webdriver/) khớp phiên bản trình duyệt trên `PATH` hoặc trong `PHISHGUARD_EDGE_DRIVER`. Bộ kiểm thử ẩn danh bật quyền chạy ẩn danh trong một hồ sơ thử nghiệm riêng.
 * Đặt `PHISHGUARD_BROWSER_PATH` nếu trình duyệt cài ở đường dẫn khác. Các mẫu parity công khai do nhóm tạo cùng một số trang chủ công cộng.
 
-### Đóng gói v2.0.1 từ mã nguồn
+### Đóng gói tiện ích từ mã nguồn
 
 ```sh
 npm run build

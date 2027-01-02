@@ -33,7 +33,7 @@
     "message": "Local activity dashboard"
   },
   "dashboard_scope": {
-    "message": "Totals include successful checks from regular windows since the last reset. The dashboard stores no URLs or browsing history."
+    "message": "Totals cover regular windows since the last reset. Policy skips count local addresses and active exceptions while automatic warnings are on. Statistics contain no URLs."
   },
   "dashboard_private": {
     "message": "The activity dashboard is available in regular browser windows."
@@ -49,6 +49,21 @@
   },
   "dashboard_latency": {
     "message": "Average inference time"
+  },
+  "dashboard_attempts": {
+    "message": "Automatic checks started"
+  },
+  "dashboard_skipped": {
+    "message": "Skipped by policy"
+  },
+  "dashboard_failures": {
+    "message": "Automatic check failures"
+  },
+  "dashboard_timeouts": {
+    "message": "Check timeouts"
+  },
+  "dashboard_warning_latency": {
+    "message": "Average time to warning"
   },
   "dashboard_model": {
     "message": "Bundled model ID"
@@ -155,26 +170,65 @@
   "popup_scan_error_help": {
     "message": "PhishGuard could not score this URL. Try again."
   },
-  "popup_exempt": {
-    "message": "Exempt"
+  "popup_tab_changed": {
+    "message": "Tab changed"
   },
-  "popup_local_page": {
-    "message": "Local page"
-  },
-  "popup_local_help": {
-    "message": "PhishGuard skips localhost and private hosts."
+  "popup_tab_changed_help": {
+    "message": "Scan again to check the page now open in this tab."
   },
   "popup_disabled_help": {
     "message": "Turn on automatic warnings to check each navigation."
   },
   "risk_safe_label": {
-    "message": "Low risk"
+    "message": "Low URL score"
   },
   "risk_safe_verdict": {
     "message": "Low URL risk score"
   },
   "risk_safe_help": {
-    "message": "Check the domain before entering passwords or payment details."
+    "message": "This scan checks the URL. Verify the site before entering passwords or payment details."
+  },
+  "blocklist_title": {
+    "message": "Block before connecting"
+  },
+  "blocklist_help": {
+    "message": "Add a hostname you want the browser to block. Rules apply to the hostname and its subdomains in tabs and embedded pages, independently of automatic warnings."
+  },
+  "blocklist_hostname": {
+    "message": "Hostname"
+  },
+  "blocklist_add": {
+    "message": "Block hostname"
+  },
+  "form_guard_title": {
+    "message": "Sign-in form protection"
+  },
+  "form_guard_help": {
+    "message": "Grant access for a site and reload its pages. PhishGuard checks where sign-in forms send passwords and stops ordinary submissions over HTTP. It checks form structure locally."
+  },
+  "form_guard_site": {
+    "message": "Site URL"
+  },
+  "form_guard_enable": {
+    "message": "Enable for site"
+  },
+  "form_guard_insecure": {
+    "message": "This password form uses an insecure connection. PhishGuard stops its standard submission."
+  },
+  "form_guard_cross_origin": {
+    "message": "This password form sends information to another origin. Verify the sign-in destination."
+  },
+  "form_guard_frame_risk": {
+    "message": "The URL of this embedded page was flagged. Avoid entering sensitive information."
+  },
+  "protection_remove": {
+    "message": "Remove"
+  },
+  "protection_saved": {
+    "message": "Protection settings saved."
+  },
+  "protection_error": {
+    "message": "Could not update protection. Check the address and grant the requested permission."
   },
   "risk_caution_label": {
     "message": "Use caution"

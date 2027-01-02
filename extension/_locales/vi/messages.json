@@ -33,7 +33,7 @@
     "message": "Bảng thống kê cục bộ"
   },
   "dashboard_scope": {
-    "message": "Số liệu tính các lượt kiểm tra thành công ở cửa sổ thông thường kể từ lần xóa gần nhất. Bảng thống kê không lưu URL hay lịch sử duyệt web."
+    "message": "Số liệu tính từ lần xóa gần nhất ở cửa sổ thông thường. Lượt bỏ qua gồm địa chỉ nội bộ và ngoại lệ còn hạn khi cảnh báo tự động bật. Thống kê không lưu URL."
   },
   "dashboard_private": {
     "message": "Bảng thống kê chỉ có trong cửa sổ duyệt web thông thường."
@@ -49,6 +49,21 @@
   },
   "dashboard_latency": {
     "message": "Thời gian suy luận trung bình"
+  },
+  "dashboard_attempts": {
+    "message": "Lượt kiểm tra tự động bắt đầu"
+  },
+  "dashboard_skipped": {
+    "message": "Lượt bỏ qua theo cài đặt"
+  },
+  "dashboard_failures": {
+    "message": "Lượt kiểm tra tự động lỗi"
+  },
+  "dashboard_timeouts": {
+    "message": "Lượt kiểm tra hết thời gian"
+  },
+  "dashboard_warning_latency": {
+    "message": "Thời gian tới cảnh báo trung bình"
   },
   "dashboard_model": {
     "message": "Mã mô hình đóng gói"
@@ -155,26 +170,65 @@
   "popup_scan_error_help": {
     "message": "PhishGuard không thể chấm điểm URL này. Hãy thử lại."
   },
-  "popup_exempt": {
-    "message": "Miễn kiểm tra"
+  "popup_tab_changed": {
+    "message": "Tab đã thay đổi"
   },
-  "popup_local_page": {
-    "message": "Trang nội bộ"
-  },
-  "popup_local_help": {
-    "message": "PhishGuard bỏ qua localhost và các host nội bộ."
+  "popup_tab_changed_help": {
+    "message": "Bấm Quét lại để kiểm tra trang đang mở trong tab."
   },
   "popup_disabled_help": {
     "message": "Bật cảnh báo tự động để kiểm tra mỗi lần điều hướng."
   },
   "risk_safe_label": {
-    "message": "Rủi ro thấp"
+    "message": "Điểm URL thấp"
   },
   "risk_safe_verdict": {
     "message": "Điểm rủi ro thấp"
   },
   "risk_safe_help": {
-    "message": "Luôn kiểm tra tên miền trước khi nhập mật khẩu hoặc thông tin tài chính."
+    "message": "Lượt quét này chỉ chấm điểm URL. Hãy xác minh trang trước khi nhập mật khẩu hoặc thông tin tài chính."
+  },
+  "blocklist_title": {
+    "message": "Chặn trước khi kết nối"
+  },
+  "blocklist_help": {
+    "message": "Thêm tên máy chủ bạn muốn trình duyệt chặn. Quy tắc áp dụng cho tên đó và các tên miền con trong tab lẫn trang nhúng, độc lập với cảnh báo tự động."
+  },
+  "blocklist_hostname": {
+    "message": "Tên máy chủ"
+  },
+  "blocklist_add": {
+    "message": "Chặn tên máy chủ"
+  },
+  "form_guard_title": {
+    "message": "Bảo vệ biểu mẫu đăng nhập"
+  },
+  "form_guard_help": {
+    "message": "Cấp quyền cho từng trang web và tải lại trang. PhishGuard kiểm tra đích của biểu mẫu mật khẩu và chặn lượt gửi thông thường qua HTTP. Cấu trúc biểu mẫu được kiểm tra trên thiết bị."
+  },
+  "form_guard_site": {
+    "message": "URL trang web"
+  },
+  "form_guard_enable": {
+    "message": "Bật cho trang web"
+  },
+  "form_guard_insecure": {
+    "message": "Biểu mẫu mật khẩu này dùng kết nối thiếu an toàn. PhishGuard chặn thao tác gửi biểu mẫu thông thường."
+  },
+  "form_guard_cross_origin": {
+    "message": "Biểu mẫu mật khẩu này gửi thông tin sang một nguồn khác. Hãy xác minh địa chỉ đăng nhập."
+  },
+  "form_guard_frame_risk": {
+    "message": "URL của trang nhúng này bị đánh dấu đáng ngờ. Hãy tránh nhập thông tin nhạy cảm."
+  },
+  "protection_remove": {
+    "message": "Xóa"
+  },
+  "protection_saved": {
+    "message": "Đã lưu cài đặt bảo vệ."
+  },
+  "protection_error": {
+    "message": "Không thể cập nhật chế độ bảo vệ. Hãy kiểm tra địa chỉ và cấp quyền được yêu cầu."
   },
   "risk_caution_label": {
     "message": "Cần lưu ý"

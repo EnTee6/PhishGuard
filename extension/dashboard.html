@@ -23,6 +23,11 @@
       <div class="card"><dt data-i18n="dashboard_warnings"></dt><dd id="warnings">—</dd></div>
       <div class="card"><dt data-i18n="dashboard_badges"></dt><dd id="badges">—</dd></div>
       <div class="card"><dt data-i18n="dashboard_latency"></dt><dd id="average">—</dd></div>
+      <div class="card"><dt data-i18n="dashboard_attempts"></dt><dd id="automaticAttempts">—</dd></div>
+      <div class="card"><dt data-i18n="dashboard_skipped"></dt><dd id="automaticSkipped">—</dd></div>
+      <div class="card"><dt data-i18n="dashboard_failures"></dt><dd id="automaticFailures">—</dd></div>
+      <div class="card"><dt data-i18n="dashboard_timeouts"></dt><dd id="automaticTimeouts">—</dd></div>
+      <div class="card"><dt data-i18n="dashboard_warning_latency"></dt><dd id="warning-average">—</dd></div>
     </dl>
 
     <dl class="card details">
@@ -34,6 +39,28 @@
       <button id="reset" class="btn" type="button" disabled data-i18n="dashboard_reset"></button>
     </div>
     <p class="message" id="dashboard-message" role="status"></p>
+
+    <section class="card protection-settings" aria-labelledby="blocklist-title">
+      <h2 id="blocklist-title" data-i18n="blocklist_title"></h2>
+      <p class="message" data-i18n="blocklist_help"></p>
+      <form id="blocklist-form">
+        <label for="blocked-host" data-i18n="blocklist_hostname"></label>
+        <input id="blocked-host" type="text" maxlength="253" required spellcheck="false" autocomplete="off">
+        <button class="btn" type="submit" data-i18n="blocklist_add"></button>
+      </form>
+      <ul id="blocklist-items"></ul>
+    </section>
+    <section class="card protection-settings" aria-labelledby="form-guard-title">
+      <h2 id="form-guard-title" data-i18n="form_guard_title"></h2>
+      <p class="message" data-i18n="form_guard_help"></p>
+      <form id="form-guard-form">
+        <label for="form-guard-site" data-i18n="form_guard_site"></label>
+        <input id="form-guard-site" type="url" required spellcheck="false" autocomplete="off">
+        <button class="btn" type="submit" data-i18n="form_guard_enable"></button>
+      </form>
+      <ul id="form-guard-sites"></ul>
+    </section>
+    <p id="protection-settings-status" class="message" role="status"></p>
   </div>
   <footer data-i18n="popup_privacy"></footer>
 </main>

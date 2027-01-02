@@ -16,3 +16,31 @@ dd { margin: 0; font-variant-numeric: tabular-nums; }
 .actions .btn { width: auto; }
 .actions .btn:disabled { cursor: default; }
 footer { margin-top: 18px; font-size: 11px; }
+.protection-settings {
+  margin-top: 12px;
+}
+
+.protection-settings form,
+.protection-settings li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.protection-settings input {
+  min-width: 0;
+  flex: 1 1 200px;
+  padding: 6px;
+  font: inherit;
+}
+
+.protection-settings ul {
+  padding: 0;
+}
+
+.protection-settings li {
+  justify-content: space-between;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}

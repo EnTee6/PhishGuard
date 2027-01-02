@@ -448,7 +448,7 @@ try {
     }
     if (!await sw.evaluate(() => Boolean(globalThis.releaseOld))) throw new Error('Could not hold the old prediction');
     await page.evaluate(async url => {
-      currentUrl = url;
+      chrome.tabs.query = async () => [{ url, id: (await chrome.tabs.getCurrent()).id }];
       await scan();
     }, legit[0].url);
     await page.waitForSelector('#retry', { visible: true, timeout: 5000 });
@@ -490,13 +490,26 @@ try {
     checks: Number(document.getElementById('checks').textContent),
     warnings: Number(document.getElementById('warnings').textContent),
     badges: Number(document.getElementById('badges').textContent),
+    attempts: Number(document.getElementById('automaticAttempts').textContent),
+    skipped: Number(document.getElementById('automaticSkipped').textContent),
+    failures: Number(document.getElementById('automaticFailures').textContent),
+    timeouts: Number(document.getElementById('automaticTimeouts').textContent),
     average: document.getElementById('average').textContent,
+    warningAverage: document.getElementById('warning-average').textContent,
   }));
   if (report.dashboard.title !== labels.dashboard || report.dashboard.checks !== statistics.checks
       || report.dashboard.warnings !== statistics.warnings || report.dashboard.badges !== statistics.badges
       || report.dashboard.checks < 3 || !report.dashboard.warnings || !report.dashboard.badges
       || !report.dashboard.average.endsWith(' ms')
-      || Object.keys(statistics).sort().join(',') !== 'badges,checks,timedChecks,totalMs,warnings'
+      || !report.dashboard.warningAverage.endsWith(' ms')
+      || report.dashboard.attempts !== statistics.automaticAttempts || !report.dashboard.attempts
+      || report.dashboard.skipped !== statistics.automaticSkipped || !report.dashboard.skipped
+      || report.dashboard.failures !== statistics.automaticFailures
+      || report.dashboard.timeouts !== statistics.automaticTimeouts
+      || Object.keys(statistics).sort().join(',') !== [
+        'automaticAttempts', 'automaticFailures', 'automaticSkipped', 'automaticTimeouts', 'badges',
+        'checks', 'timedChecks', 'timedWarnings', 'totalMs', 'totalWarningMs', 'warnings',
+      ].join(',')
       || !Object.values(statistics).every(Number.isFinite)) fail++;
   await dashboard.screenshot({ path: path.join(outDir, 'dashboard.png'), fullPage: true });
   dashboard.once('dialog', dialog => dialog.accept());

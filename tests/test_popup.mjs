@@ -24,6 +24,10 @@ test('both locale catalogs cover the manifest and UI message keys', () => {
   }
   const background = fs.readFileSync(new URL('../extension/background.js', import.meta.url), 'utf8');
   for (const [, key] of background.matchAll(/\bgetMessage\("(\w+)"\)/g)) referenced.add(key);
+  const settings = fs.readFileSync(new URL('../extension/protection_settings.js', import.meta.url), 'utf8');
+  for (const [, key] of settings.matchAll(/\bt\("(\w+)"\)/g)) referenced.add(key);
+  const formGuard = fs.readFileSync(new URL('../extension/form_guard.js', import.meta.url), 'utf8');
+  for (const [, key] of formGuard.matchAll(/"(form_guard_\w+)"/g)) referenced.add(key);
   for (const [, key] of urlSignals.matchAll(/signals\.push\("(\w+)"\)/g)) referenced.add(key);
   assert.equal(JSON.parse(manifest).default_locale, 'en');
   for (const locale of locales) {
@@ -60,25 +64,39 @@ test('URL signals describe structure without exposing credentials or treating IP
   assert.deepEqual(keys('https://' + 'a'.repeat(48) + '.test/'), ['signal_long_host']);
 });
 
+function popup({ locale = 'en', getTab, getScore }) {
+  const elements = {};
+  const document = {
+    documentElement: {},
+    querySelectorAll: () => [],
+    getElementById(id) {
+      return elements[id] ??= {
+        style: {}, hidden: true, classList: { add() {}, remove() {} },
+        replaceChildren(...children) { this.children = children; },
+      };
+    },
+    createElement: () => ({}),
+    addEventListener() {},
+  };
+  const chrome = {
+    i18n: { getMessage: key => catalogs[locale][key].message },
+    tabs: { query: async () => [getTab()] },
+    runtime: { sendMessage: getScore },
+  };
+  const scan = vm.runInNewContext(localization + '\n' + urlSignals + '\n' + source
+    + '\nscan;', { chrome, document, URL });
+  return { elements, document, scan };
+}
+
 for (const locale of locales) {
   for (const [p, expected, score] of cases) {
     test(`${locale} popup score ${p} uses ${expected}`, async () => {
-      const elements = {};
-      const document = {
-        documentElement: {},
-        querySelectorAll: () => [],
-        getElementById(id) {
-          return elements[id] ??= { style: {}, hidden: true, replaceChildren(...children) { this.children = children; } };
-        },
-        createElement: () => ({}),
-        addEventListener() {},
-      };
-      const chrome = {
-        i18n: { getMessage: key => catalogs[locale][key].message },
-        runtime: { sendMessage: async () => ({ ok: true, p, threshold, isPhishing: p >= threshold }) },
-      };
-      await vm.runInNewContext(localization + '\n' + urlSignals + '\n' + source
-        + '\ncurrentUrl = "https://192.0.2.1/"; scan();', { chrome, document, URL });
+      const { elements, document, scan } = popup({
+        locale,
+        getTab: () => ({ id: 1, url: 'https://192.0.2.1/' }),
+        getScore: async () => ({ ok: true, p, threshold, isPhishing: p >= threshold }),
+      });
+      await scan();
       assert.equal(document.documentElement.lang, locale);
       for (const id of ['pill', 'verdict', 'score']) assert.equal(elements[id].className, `${id} ${expected}`);
       assert.equal(elements.bar.className, expected);
@@ -91,3 +109,24 @@ for (const locale of locales) {
     });
   }
 }
+
+test('popup discards a result from an earlier URL and reads the current tab on rescan', async () => {
+  let url = 'https://example.test/';
+  const scanned = [];
+  const { elements, scan } = popup({
+    getTab: () => ({ id: 1, url }),
+    getScore: async request => {
+      scanned.push(request.url);
+      url = 'https://example.test/help';
+      return { ok: true, p: .1, threshold, isPhishing: false };
+    },
+  });
+  await scan();
+  assert.equal(elements.pill.textContent, catalogs.en.popup_tab_changed.message);
+  assert.equal(elements.score.textContent, '--');
+
+  await scan();
+  assert.deepEqual(scanned, ['https://example.test/', 'https://example.test/help']);
+  assert.equal(elements.host.title, url);
+  assert.equal(elements.pill.textContent, catalogs.en.risk_safe_label.message);
+});

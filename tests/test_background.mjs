@@ -5,8 +5,8 @@ import { webcrypto } from 'node:crypto';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-function setup({ incognito = false, firefox = false } = {}) {
-  let navigate, remove, commit, navigationError, message, installed, enabled = true;
+function setup({ incognito = false, firefox = false, clock = performance } = {}) {
+  let navigate, remove, commit, navigationError, history, fragment, message, installed, enabled = true;
   const session = { allow: {} }, settings = {}, badges = new Map(), privateTabs = new Set();
   const frames = new Map(), pending = new Map(), updates = [];
   const event = { addListener() {} };
@@ -48,30 +48,41 @@ function setup({ incognito = false, firefox = false } = {}) {
       onBeforeNavigate: { addListener(fn) { navigate = fn; } },
       onCommitted: { addListener(fn) { commit = fn; } },
       onErrorOccurred: { addListener(fn) { navigationError = fn; } },
+      onHistoryStateUpdated: { addListener(fn) { history = fn; } },
+      onReferenceFragmentUpdated: { addListener(fn) { fragment = fn; } },
       getFrame: async ({ tabId }) => frames.get(tabId),
     },
   };
   vm.runInNewContext(fs.readFileSync(new URL('../extension/background.js', import.meta.url), 'utf8'),
-    { chrome, console: { warn() {} }, crypto: webcrypto, URL, URLSearchParams, performance, setTimeout, clearTimeout });
+    { chrome, console: { warn() {} }, crypto: webcrypto, URL, URLSearchParams, performance: clock, Date, setTimeout, clearTimeout });
   return {
     pending, updates, frames, chrome, badges, session, settings, installed, privateTabs,
     send(msg, tabId = 1, target = msg.url, page = "warning.html?url=" + encodeURIComponent(target)) {
       const url = chrome.runtime.getURL(page);
       return new Promise(resolve => message(msg, { id: 'test', tab: { id: tabId }, url, frameId: 0 }, resolve));
     },
+    scanFrame(url, frameId = 2, documentId = 'frame-document') {
+      return new Promise(resolve => message({ type: 'scan-guarded-frame' }, {
+        id: 'test', tab: { id: 1 }, url, frameId, documentId,
+      }, resolve));
+    },
     warningOpened(url, tabId = 1, frameId = 0) {
       message({ type: 'warning-opened' }, { id: 'test', tab: { id: tabId }, url, frameId }, () => {});
     },
     setEnabled(v) { enabled = v; },
     start(url, tabId = 1, committed = true, documentId) {
-      frames.set(tabId, { url });
+      frames.set(tabId, { url, documentId });
       const result = navigate({ tabId, frameId: 0, url });
       if (committed) commit({ tabId, frameId: 0, url, documentId });
       return result;
     },
     commit(url, tabId = 1, documentId) {
-      frames.set(tabId, { url });
+      frames.set(tabId, { url, documentId });
       commit({ tabId, frameId: 0, url, documentId });
+    },
+    changeUrl(url, { tabId = 1, documentId, hash = false } = {}) {
+      frames.set(tabId, { url, documentId });
+      return (hash ? fragment : history)({ tabId, frameId: 0, url, documentId });
     },
     error(tabId = 1, url = frames.get(tabId)?.url, error) {
       navigationError({ tabId, frameId: 0, url, error });
@@ -81,8 +92,9 @@ function setup({ incognito = false, firefox = false } = {}) {
   };
 }
 const A = 'https://suspect.example/login', B = 'https://safe.example/';
+const nextTick = () => new Promise(resolve => setImmediate(resolve));
 async function waitPending(s, url) {
-  for (let i = 0; i < 20 && !s.pending.has(url); i++) await Promise.resolve();
+  await nextTick();
   assert.ok(s.pending.has(url), 'inference started');
 }
 
@@ -100,7 +112,8 @@ for (const next of [B, 'http://localhost:3000/', 'about:blank', A]) {
     const resolveOld = s.pending.get(A), second = s.start(next);
     if (next.startsWith('https:')) {
       // Wait for second inference, including same-URL reload.
-      for (let i = 0; i < 20 && (next === A ? s.pending.get(A) === resolveOld : !s.pending.has(next)); i++) await Promise.resolve();
+      await nextTick();
+      assert.notEqual(s.pending.get(next), resolveOld);
       s.resolve(next, false);
     }
     await second;
@@ -115,7 +128,7 @@ for (const state of ['disabled', 'allowed', 'closed', 'frame-changed']) {
     const s = setup(), done = s.start(A);
     await waitPending(s, A);
     if (state === 'disabled') s.setEnabled(false);
-    if (state === 'allowed') s.session.allow[A] = Date.now();
+    if (state === 'allowed') s.session.allow[A] = Date.now() + 60000;
     if (state === 'closed') s.close();
     if (state === 'frame-changed') s.frames.set(1, { url: B });
     s.resolve(A); await done;
@@ -140,7 +153,7 @@ test('redirect commits different URL and scores final URL', async () => {
   s.resolve(A); await first;
   assert.equal(s.updates.length, 0);
   s.resolve(B);
-  for (let i = 0; i < 30 && !s.updates.length; i++) await Promise.resolve();
+  await nextTick();
   assert.equal(s.updates.length, 1);
   assert.equal(new URL(s.updates[0][1]).searchParams.get('url'), B);
 });
@@ -149,6 +162,68 @@ test('failed navigation cancels pending warning', async () => {
   const s = setup(), done = s.start(A, 1, false);
   await waitPending(s, A); s.error(); s.resolve(A); await done;
   assert.equal(s.updates.length, 0);
+});
+
+for (const hash of [false, true]) {
+  test(`a ${hash ? 'fragment' : 'history'} change checks the new URL and discards the old result`, async () => {
+    const s = setup(), doc = 'same-document';
+    const initial = s.start(A, 1, true, doc);
+    await waitPending(s, A);
+    const url = A + (hash ? '#next' : '/next');
+    const changed = s.changeUrl(url, { documentId: doc, hash });
+    await waitPending(s, url);
+    s.commit(A, 1, doc); // A late commit from the same document must preserve its new URL.
+    s.frames.set(1, { url, documentId: doc });
+    s.resolve(A);
+    await initial;
+    assert.equal(s.updates.length, 0);
+    s.resolve(url);
+    await changed;
+    assert.equal(s.updates.length, 1);
+    assert.equal(new URL(s.updates[0][1]).searchParams.get('url'), url);
+    await s.changeUrl(url, { documentId: doc, hash });
+    assert.equal(s.settings.statistics.automaticAttempts, 2);
+  });
+}
+
+test('different document identity prevents an old result overwriting a tab at the same URL', async () => {
+  const s = setup(), done = s.start(A, 1, true, 'original');
+  await waitPending(s, A);
+  s.frames.set(1, { url: A, documentId: 'replacement' });
+  s.resolve(A);
+  await done;
+  assert.equal(s.updates.length, 0);
+});
+
+test('form protection only scores opted-in frames and discards a replaced frame document', async () => {
+  const s = setup();
+  assert.equal((await s.scanFrame(A)).highRisk, false);
+  s.settings.formGuardSites = ['https://suspect.example/*'];
+  assert.equal((await s.scanFrame(A, 0)).highRisk, false);
+  assert.equal(s.pending.size, 0);
+
+  const frame = { url: A, documentId: 'frame-document' };
+  s.chrome.webNavigation.getFrame = async () => frame;
+  const current = s.scanFrame(A);
+  await waitPending(s, A);
+  s.resolve(A);
+  assert.equal((await current).highRisk, true);
+
+  s.pending.clear();
+  const replaced = s.scanFrame(A);
+  await waitPending(s, A);
+  frame.documentId = 'replacement';
+  s.resolve(A);
+  assert.equal((await replaced).highRisk, false);
+});
+
+test('a commit with no observed start still checks the current destination', async () => {
+  const s = setup();
+  s.commit(A, 1, 'new-document');
+  await waitPending(s, A);
+  s.resolve(A);
+  await nextTick();
+  assert.equal(s.updates.length, 1);
 });
 
 for (const [error, commits, count] of [
@@ -168,6 +243,29 @@ for (const [error, commits, count] of [
     assert.equal(s.updates.length, count);
   });
 }
+
+test('Firefox process replacement shares the first check and a later reload gets a new check', async () => {
+  const s = setup({ firefox: true });
+  const first = s.start(A, 1, false);
+  await waitPending(s, A);
+  const finishFirst = s.pending.get(A);
+  await s.start(A, 1, false);
+  s.error(1, A, 'Error code 2152398850');
+  s.commit(A);
+  assert.equal(s.pending.get(A), finishFirst);
+  s.resolve(A, false);
+  await first;
+  assert.equal(s.settings.statistics.automaticAttempts, 1);
+  assert.equal(s.settings.statistics.checks, 1);
+
+  const reload = s.start(A);
+  await waitPending(s, A);
+  assert.notEqual(s.pending.get(A), finishFirst);
+  s.resolve(A, false);
+  await reload;
+  assert.equal(s.settings.statistics.automaticAttempts, 2);
+  assert.equal(s.settings.statistics.checks, 2);
+});
 
 test('missing tab/frame is handled without redirect', async () => {
   const s = setup(), done = s.start(A);
@@ -226,6 +324,21 @@ test('a session grant applies across tabs to the exact URL only', async () => {
   assert.equal(s.updates.length, 1);
 });
 
+test('session grants expire after thirty minutes and are pruned at the next grant', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: 1000 });
+  const s = setup();
+  await s.send({ type: 'allow-session', url: A });
+  assert.equal(s.session.allow[A], 1000 + 30 * 60000);
+  t.mock.timers.tick(30 * 60000);
+  const done = s.start(A, 2);
+  await waitPending(s, A);
+  s.resolve(A);
+  await done;
+  assert.equal(s.updates.length, 1);
+  await s.send({ type: 'allow-session', url: B });
+  assert.deepEqual(Object.keys(s.session.allow), [B]);
+});
+
 test('concurrent session grants from two tabs preserve both URLs', async () => {
   const s = setup();
   const replies = await Promise.all([
@@ -238,7 +351,7 @@ test('concurrent session grants from two tabs preserve both URLs', async () => {
 
 test('revocation waits for a pending grant and removes it along with older exceptions', async () => {
   const s = setup();
-  s.session.allow[A] = Date.now();
+  s.session.allow[A] = Date.now() + 60000;
   const get = s.chrome.storage.session.get;
   let releaseRead, entered;
   const reading = new Promise(resolve => { entered = resolve; });
@@ -313,6 +426,34 @@ test('transient offscreen transport failure recovers and still warns', async () 
   assert.equal(s.updates.length, 1);
 });
 
+test('offscreen startup is bounded, failures are counted, and the model recovers after cooldown', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 0 });
+  const s = setup({ clock: { now: () => Date.now() } });
+  s.chrome.runtime.getContexts = () => new Promise(() => {});
+  const blocked = s.start(A);
+  await nextTick();
+  assert.equal(s.pending.size, 0);
+  t.mock.timers.tick(7000);
+  await nextTick();
+  t.mock.timers.tick(7000);
+  await blocked;
+  assert.equal(s.settings.statistics.automaticAttempts, 1);
+  assert.equal(s.settings.statistics.automaticTimeouts, 1);
+  assert.equal(s.settings.statistics.automaticFailures, 1);
+  assert.equal(s.session.health, 'degraded');
+
+  s.chrome.runtime.getContexts = async () => [{}];
+  await s.start(B);
+  assert.equal(s.pending.size, 0);
+  t.mock.timers.tick(30000);
+  const recovered = s.start(B);
+  await waitPending(s, B);
+  s.resolve(B, false);
+  await recovered;
+  assert.equal(s.session.health, 'protected');
+  assert.equal(s.settings.statistics.checks, 1);
+});
+
 test('delayed success cannot restore protection after a replacement model fails', async () => {
   const s = setup();
   const stale = s.start(A, 1);
@@ -384,10 +525,16 @@ test('statistics serialize concurrent checks and keep only numeric totals', asyn
   assert.equal(s.settings.statistics.warnings, 0);
   s.commit(s.updates[0][1]);
   await new Promise(resolve => setImmediate(resolve));
-  assert.deepEqual(s.settings.statistics, { checks: 3, warnings: 1, badges: 1, timedChecks: 3, totalMs: 12 });
+  const { totalWarningMs, ...counts } = s.settings.statistics;
+  assert.ok(Number.isFinite(totalWarningMs) && totalWarningMs >= 0);
+  assert.deepEqual(counts, {
+    checks: 3, warnings: 1, badges: 1, timedChecks: 3, totalMs: 12,
+    automaticAttempts: 2, automaticSkipped: 0, automaticFailures: 0, automaticTimeouts: 0,
+    timedWarnings: 1,
+  });
 });
 
-test('private, exempt, failed and warmup checks do not persist statistics', async () => {
+test('regular policy skips are counted without counting private, unsupported or warmup checks', async () => {
   const s = setup();
   s.privateTabs.add(1);
   s.chrome.runtime.sendMessage = async () => ({ ok: true, p: .15, isPhishing: false, ms: 3 });
@@ -396,16 +543,32 @@ test('private, exempt, failed and warmup checks do not persist statistics', asyn
     s.start(A, 1), s.send({ type: 'scan', url: A, tabId: 1 }),
     s.start('http://localhost/', 2), s.send({ type: 'scan', url: 'chrome://settings/', tabId: 2 }),
   ]);
-  s.session.allow[A] = Date.now();
+  s.session.allow[A] = Date.now() + 60000;
   await s.start(A, 2);
   s.chrome.runtime.sendMessage = async () => ({ ok: false, error: 'Missing model' });
   assert.equal((await s.send({ type: 'scan', url: B, tabId: 2 })).ok, false);
-  assert.equal(s.settings.statistics, undefined);
+  assert.equal(s.settings.statistics.checks, 0);
+  assert.equal(s.settings.statistics.automaticAttempts, 0);
+  assert.equal(s.settings.statistics.automaticFailures, 0);
+  assert.equal(s.settings.statistics.automaticSkipped, 2);
+});
+
+test('local URLs can be scored through an explicit manual scan', async () => {
+  const s = setup(), url = 'http://localhost:3000/';
+  await s.start(url);
+  assert.equal(s.pending.size, 0);
+  const scan = s.send({ type: 'scan', tabId: 1, url });
+  await waitPending(s, url);
+  s.resolve(url);
+  const result = await scan;
+  assert.equal(result.isPhishing, true);
+  assert.equal(s.settings.statistics.checks, 1);
+  assert.equal(s.settings.statistics.automaticAttempts, 0);
 });
 
 test('reset clears only dashboard statistics', async () => {
   const s = setup();
-  s.session.allow[B] = Date.now();
+  s.session.allow[B] = Date.now() + 60000;
   s.chrome.runtime.sendMessage = async () => ({ ok: true, p: .15, isPhishing: false, ms: 4 });
   await s.start(A);
   assert.equal(s.settings.statistics.checks, 1);
@@ -610,7 +773,7 @@ test('a completed check keeps its captured tab context if the tab closes during 
 
 test('the private worker ignores regular exceptions and does not write shared session state', async () => {
   const s = setup({ incognito: true });
-  s.session.allow[A] = Date.now();
+  s.session.allow[A] = Date.now() + 60000;
   s.session.health = "degraded";
   s.chrome.runtime.sendMessage = async () => ({ ok: true, isPhishing: true, p: .999, threshold: .993, ms: 3 });
   await s.installed();

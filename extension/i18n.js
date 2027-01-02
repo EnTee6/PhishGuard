@@ -23,3 +23,6 @@ function formatNumber(value, digits, style = "decimal") {
 }
 
 const formatPercent = (value, digits) => formatNumber(value, digits, "percent");
+
+const activeExceptionCount = allow =>
+  Object.values(allow).filter(until => Number.isFinite(until) && until > Date.now()).length;

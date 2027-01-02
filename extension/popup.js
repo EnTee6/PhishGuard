@@ -1,8 +1,6 @@
 // Protection status, current-tab checks, and automatic warning settings.
 const $ = (id) => document.getElementById(id);
 
-let currentUrl = "";
-let currentTabId;
 let scanning = false;
 const privatePopup = api.extension?.inIncognitoContext === true;
 
@@ -52,10 +50,10 @@ function setBase(base, threshold) {
   $("threshold").textContent = threshold == null ? "--" : formatPercent(threshold, 3);
 }
 
-function showUnsupported() {
+function showUnsupported(url = "") {
   $("host").textContent = t("popup_unsupported_host");
   $("host").classList.add("placeholder");
-  $("host").title = currentUrl;
+  $("host").title = url;
   setPill(t("popup_unsupported"), "muted");
   setVerdict(t("popup_unsupported_verdict"), "muted");
   setScore("--", "muted");
@@ -83,29 +81,43 @@ const levels = {
 };
 
 async function scan() {
-  if (scanning || !/^https?:/i.test(currentUrl)) return;
+  if (scanning) return;
   scanning = true;
   $("rescan").disabled = true;
   $("rescan").textContent = t("popup_scanning");
   setPill(t("popup_checking"), "muted");
   $("message").textContent = t("popup_scoring");
   $("signals").hidden = true;
+  setVerdict(t("popup_scoring"), "muted");
+  setScore("--", "muted");
+  setBar(0, "muted");
+  clearBase();
+  $("latency").textContent = "";
 
   try {
-    const r = await api.runtime.sendMessage({ type: "scan", url: currentUrl, tabId: currentTabId });
-    if (!r?.ok) {
-      if (r?.error === "unsupported") showUnsupported();
-      else showError();
+    const [tab] = await api.tabs.query({ active: true, currentWindow: true });
+    if (!/^https?:\/\//i.test(tab?.url)) {
+      showUnsupported(tab?.url);
       return;
     }
-    if (r.local) {
-      setPill(t("popup_exempt"), "muted");
-      setVerdict(t("popup_local_page"), "muted");
-      setScore("—", "muted");
-      setBar(0, "muted");
-      clearBase();
-      $("latency").textContent = "";
-      $("message").textContent = t("popup_local_help");
+    const url = tab.url;
+    $("host").textContent = new URL(url).hostname;
+    $("host").classList.remove("placeholder");
+    $("host").title = url;
+
+    const r = await api.runtime.sendMessage({ type: "scan", url, tabId: tab.id });
+    const [active] = await api.tabs.query({ active: true, currentWindow: true });
+    if (active?.id !== tab.id || active?.url !== url) {
+      $("host").textContent = t("popup_reading");
+      $("host").title = "";
+      setPill(t("popup_tab_changed"), "muted");
+      setVerdict(t("popup_tab_changed"), "muted");
+      $("message").textContent = t("popup_tab_changed_help");
+      return;
+    }
+    if (!r?.ok) {
+      if (r?.error === "unsupported") showUnsupported(url);
+      else showError();
       return;
     }
 
@@ -119,7 +131,7 @@ async function scan() {
     setBase(r.base, r.threshold);
     $("latency").textContent = Number.isFinite(r.ms) ? `${formatNumber(r.ms, 1)} ms` : "";
     $("message").textContent = message;
-    if (kind === "suspect" || kind === "danger") showUrlSignals(currentUrl);
+    if (kind === "suspect" || kind === "danger") showUrlSignals(url);
   } catch {
     showError();
   } finally {
@@ -140,7 +152,7 @@ async function refreshStatus() {
   }[state];
   $("health").className = state;
   $("retry").hidden = health !== "degraded";
-  $("revoke").hidden = privatePopup || !Object.keys(allow).length;
+  $("revoke").hidden = privatePopup || !activeExceptionCount(allow);
 }
 
 async function init() {
@@ -187,19 +199,6 @@ async function init() {
   });
   $("rescan").addEventListener("click", scan);
 
-  try {
-    const [tab] = await api.tabs.query({ active: true, currentWindow: true });
-    currentUrl = tab?.url || "";
-    currentTabId = tab?.id;
-  } catch {
-    currentUrl = "";
-  }
-  if (!/^https?:/i.test(currentUrl)) {
-    showUnsupported();
-    return;
-  }
-  $("host").textContent = new URL(currentUrl).hostname;
-  $("host").title = currentUrl;
   await scan();
 }
 

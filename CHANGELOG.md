@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.1.0
+
+- Added a local blocklist that can stop listed hostnames before the request, plus opt-in sign-in form checks for authorized sites.
+- Recheck same-document navigation, refresh the active URL on manual scans, and allow manual URL checks on internal hosts.
+- Count a Firefox navigation once when it restarts in a replacement process.
+- Bound automatic decisions by a shared deadline, retry a degraded model after a cooldown, and show skipped checks, failures, timeouts, and warning latency in the dashboard. Session exceptions expire after 30 minutes.
+- Added a reproducible comparison of the bundled default and candidate models at their shipped warning thresholds, with monthly and hostname-overlap results on the pinned test set.
+- Pinned the hostname cohort and enforce the shared component configuration in the benchmark and candidate packages.
+- Kept the candidate experimental. The default model detected 12,167 more phishing URLs with 30 fewer false positives on the same test set.
+
 ## [2.0.1](https://github.com/EnTee6/PhishGuard/releases/tag/v2.0.1)
 
 - Fixed intermittent Firefox dashboard undercounts during process switches. A matching warning commit counts once even if the tab closes before page confirmation, and a delayed commit from the source document no longer discards the warning.

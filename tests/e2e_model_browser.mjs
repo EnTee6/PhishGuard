@@ -4,11 +4,14 @@ import { setTimeout as delay } from "node:timers/promises";
 import path from "node:path";
 import puppeteer from "puppeteer-core";
 import { launchEdge } from "./launch_edge.mjs";
+import { verifyLocalProtection, withLoopbackPermission } from "./local_protection_e2e.mjs";
 
-const [which = "firefox", directory = "extension", fixturePath = "tests/fixtures/feature_parity_cases.json"] = process.argv.slice(2);
+const [which = "firefox", directory = "extension", fixturePath = "tests/fixtures/feature_parity_cases.json", mode] = process.argv.slice(2);
 if (!["chrome", "edge", "firefox"].includes(which)) throw new Error("Expected chrome, edge or firefox.");
-const extension = path.resolve(directory);
-const manifest = JSON.parse(await readFile(path.join(extension, "manifest.json"), "utf8"));
+const sourceExtension = path.resolve(directory);
+const manifest = JSON.parse(await readFile(path.join(sourceExtension, "manifest.json"), "utf8"));
+const testForms = mode === "--local-protection";
+const extension = testForms ? await withLoopbackPermission(sourceExtension, manifest) : sourceExtension;
 const meta = JSON.parse(await readFile(path.join(extension, "model/meta.json"), "utf8"));
 const threshold = meta["threshold_fpr_0.1pct"];
 const fixtures = JSON.parse(await readFile(fixturePath, "utf8"));
@@ -108,6 +111,34 @@ try {
       if (!(firefox && /no such request/i.test(error.message))) interceptionError ??= error;
     }
   });
+  const readChecks = () => popup.evaluate(async () => {
+    const { statistics } = await (globalThis.browser ?? globalThis.chrome).storage.local.get("statistics");
+    return { checks: statistics?.checks ?? 0, attempts: statistics?.automaticAttempts ?? 0 };
+  });
+  const { checks: checksBefore } = await readChecks();
+  async function waitForChecks(expected) {
+    const deadline = performance.now() + 12000;
+    let latest;
+    do {
+      latest = await readChecks();
+      if (latest.checks >= expected) break;
+      await delay(100);
+    } while (performance.now() < deadline);
+    assert.equal(latest.checks, expected, `Expected ${expected} checks, observed ${JSON.stringify(latest)}`);
+  }
+  if (firefox) {
+    await page.mainFrame().browsingContext.navigate(benign.url, "none");
+    await waitForFirefoxDocument(page, state => state.url === benign.url && state.title === "Offline test",
+      "the initial document");
+  } else {
+    await page.goto(benign.url, { waitUntil: "domcontentloaded" });
+  }
+  await waitForChecks(checksBefore + 1);
+  await page.evaluate(() => history.pushState(null, "", "/about"));
+  await waitForChecks(checksBefore + 2);
+  await page.evaluate(() => { location.hash = "details"; });
+  await waitForChecks(checksBefore + 3);
+
   const warningUrl = base + "warning.html?";
   const warningIds = new Set();
   for (const expected of [1, 2, 3]) {
@@ -167,8 +198,21 @@ try {
     }
   }
   assert.ifError(interceptionError);
+  await verifyLocalProtection(browser, {
+    dashboardUrl: base + "dashboard.html",
+    testForms,
+    async navigate(page, url, expectBlocked = false) {
+      if (firefox) {
+        await page.mainFrame().browsingContext.navigate(url, "none");
+        if (!expectBlocked) await waitForFirefoxDocument(page, state => state.url === url && state.title,
+          `the local protection page ${new URL(url).pathname}`);
+      } else {
+        await page.goto(url, { waitUntil: "domcontentloaded", timeout: 8000 });
+      }
+    },
+  });
 
-  console.log(`${await browser.version()}: ${meta.model_version ? "v2 candidate" : "default model"} score parity, warning totals, one-time exceptions and tab close passed`);
+  console.log(`${await browser.version()}: ${meta.model_version ? "v2 candidate" : "default model"} score parity, same-document checks, warning totals, one-time exceptions and tab close passed`);
 } finally {
   if (edge) await edge.close();
   else await browser.close();

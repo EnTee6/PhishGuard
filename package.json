@@ -1,12 +1,12 @@
 {
   "name": "phishguard",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "type": "module",
   "private": true,
   "exports": "./sdk/index.js",
   "scripts": {
     "build": "node build_extension.mjs",
-    "test:background": "node --test tests/test_background.mjs tests/test_worker_model.mjs",
+    "test:background": "node --test tests/test_background.mjs tests/test_worker_model.mjs tests/test_protection.mjs",
     "test:popup": "node --test tests/test_popup.mjs",
     "test:sdk": "node --test tests/test_sdk.mjs",
     "test:cache": "python -I tests/test_export_cache.py",

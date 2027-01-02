@@ -54,14 +54,14 @@ Screenshots from v1.2.0.
 
 | Model score | Popup | Automatic action |
 | --- | --- | --- |
-| Below 50% | Low risk | — |
+| Below 50% | Low URL score | — |
 | 50% to below 90% | Use caution | — |
 | 90% to below the warning threshold | Suspicious | Shows a `?` badge on the tab |
 | At or above the warning threshold (~99.324%) | High risk | Shows the warning page |
 
-A risk score ranks URLs. A score of 99% does not establish a 99% chance of phishing in everyday browsing. **Leave this page** opens a blank tab and closes the warning tab. **Continue once** applies to the exact URL in the current tab. If you opt into a session exception, it applies to the exact URL across tabs and can be removed from the popup. You can still scan an exempt URL manually.
+A risk score ranks URLs. A score of 99% does not establish a 99% chance of phishing in everyday browsing. **Leave this page** opens a blank tab and closes the warning tab. **Continue once** applies to the exact URL in the current tab. A session exception in v2.1.0 applies to the exact URL across tabs for 30 minutes and can be removed from the popup. A manual scan can score both exempt and internal URLs.
 
-A `!` badge means the model failed after a retry. Open the popup and use **Reload model**. An `OFF` badge indicates that automatic warnings are off.
+A `!` badge means a check failed or timed out. Open the popup and use **Reload model**. Automatic checks try to recover a degraded model after a cooldown. An `OFF` badge indicates that automatic warnings are off.
 
 ### URL signals and local statistics in v1.3.0
 
@@ -71,6 +71,12 @@ A `!` badge means the model failed after a retry. Open the popup and use **Reloa
 The extension counts completed scores from regular browsing, including automatic and manual checks. Several checks can target the same URL. A warning counts once the browser commits navigation to its warning page. The dashboard stores totals locally across restarts and skips private windows. **Clear statistics** resets the counters and excludes checks already underway. See the [privacy policy](PRIVACY.md).
 
 If you allow PhishGuard in Chrome Incognito or Edge InPrivate, automatic warnings and manual checks are available there. Private windows offer **Continue once**. Session exceptions and the dashboard are available in regular windows.
+
+### Optional protection in the v2.1.0 source build
+
+- Open the dashboard and use **Block before connecting** to add a hostname. The browser can block that hostname and its subdomains in tabs and embedded pages using the request-blocking permission declared at installation. The list starts empty and works independently of automatic model warnings.
+- Use **Sign-in form protection** to select a site and grant access. Reload the site's pages to start. PhishGuard checks form structure locally, flags cross-origin sign-in destinations, and stops standard submissions of password forms on or to an insecure connection. Frame checks apply to authorized sites. Script-managed transfers and page content outside those checks can still occur.
+- The dashboard shows automatic attempts, policy skips, failures, timeouts, and the average time from the navigation event to the warning page. The automatic check has 15 seconds to reach its decision and dispatch a warning.
 
 ## Model and evaluation
 
@@ -113,7 +119,7 @@ npm run test:e2e:incognito -- edge extension
 
 Set `PHISHGUARD_BROWSER_PATH` for a browser installed outside the default Windows path. The regular Edge E2E suite uses a matching [Edge WebDriver](https://developer.microsoft.com/en-us/microsoft-edge/tools/webdriver/) on `PATH` or in `PHISHGUARD_EDGE_DRIVER`. The separate incognito suite enables incognito access in a temporary test profile.
 
-### Build v2.0.1 packages from source
+### Build extension packages from source
 
 ```sh
 npm run build
