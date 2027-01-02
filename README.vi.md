@@ -162,7 +162,7 @@ npm run test:e2e:incognito -- edge extension
 ```
 
 * E2E sử dụng profile tạm và đáp ứng yêu cầu của tab bằng HTML cục bộ (không tải trang đích).
-* Bộ E2E cửa sổ thông thường trên **Edge** cần [Microsoft Edge WebDriver](https://developer.microsoft.com/en-us/microsoft-edge/tools/webdriver/) khớp phiên bản trình duyệt trên `PATH` hoặc trong `PHISHGUARD_EDGE_DRIVER`. Bộ kiểm thử ẩn danh bật quyền chạy ẩn danh trong một hồ sơ thử nghiệm riêng.
+* Cả hai bộ E2E trên **Edge** cần [Microsoft Edge WebDriver](https://developer.microsoft.com/en-us/microsoft-edge/tools/webdriver/) khớp phiên bản trình duyệt trên `PATH` hoặc trong `PHISHGUARD_EDGE_DRIVER`. Bài kiểm thử ẩn danh bật quyền trong hồ sơ tạm và xác minh các lượt kiểm tra riêng tư không làm thay đổi thống kê hay ngoại lệ của cửa sổ thường.
 * Đặt `PHISHGUARD_BROWSER_PATH` nếu trình duyệt cài ở đường dẫn khác. Các mẫu parity công khai do nhóm tạo cùng một số trang chủ công cộng.
 
 ### Đóng gói tiện ích từ mã nguồn

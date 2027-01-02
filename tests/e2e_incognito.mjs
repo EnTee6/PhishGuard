@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import path from "node:path";
 import puppeteer from "puppeteer-core";
+import { launchEdge } from "./launch_edge.mjs";
 
 const which = process.argv[2] || "chrome";
 const extension = path.resolve(process.argv[3] || "extension");
@@ -11,16 +12,40 @@ const executables = {
 };
 if (!Object.hasOwn(executables, which)) throw new Error("Browser must be chrome or edge");
 const executablePath = process.env.PHISHGUARD_BROWSER_PATH || executables[which];
-const browser = await puppeteer.launch({
+const edge = which === "edge" ? await launchEdge(extension, process.env.PHISHGUARD_BROWSER_PATH, "en") : null;
+const browser = edge?.browser ?? await puppeteer.launch({
   executablePath, headless: true, pipe: true, enableExtensions: true,
   args: ["--no-first-run", "--disable-background-networking"],
 });
 
+async function enableInPrivate() {
+  const worker = await browser.waitForTarget(target =>
+    target.type() === "service_worker" && target.url().endsWith("/background.js"), { timeout: 15000 });
+  const id = new URL(worker.url()).hostname;
+  const settings = await browser.newPage();
+  try {
+    await settings.goto(`edge://extensions/?id=${id}`);
+    // Use the named control in WebDriver's disposable profile. Its numeric ID varies.
+    const access = await settings.waitForSelector("pierce/access-section", { timeout: 10000 });
+    const toggle = await settings.waitForFunction(section => {
+      const rows = section.shadowRoot?.querySelectorAll("standard-row") ?? [];
+      const row = [...rows].find(item => item.querySelector('[slot="title"]')?.textContent.trim() === "Allow in InPrivate");
+      return row?.querySelector("fluent-switch");
+    }, { timeout: 10000 }, access);
+    if (!await toggle.evaluate(element => element.checked)) await toggle.asElement().click();
+    await settings.waitForFunction(element => element.checked, { timeout: 5000 }, toggle);
+    return id;
+  } finally {
+    await settings.close();
+  }
+}
+
 try {
-  const id = await browser.installExtension(extension, { enabledInIncognito: true });
+  const id = edge ? await enableInPrivate() : await browser.installExtension(extension, { enabledInIncognito: true });
   const base = `chrome-extension://${id}/`;
   const dashboard = await browser.newPage();
   await dashboard.goto(base + "dashboard.html");
+  assert.equal(await dashboard.evaluate(() => chrome.extension.isAllowedIncognitoAccess()), true);
   const fixture = "https://payment.account-check.example.ru.test/verify/login";
   const readStatistics = () => dashboard.evaluate(async () =>
     (await chrome.storage.local.get("statistics")).statistics);
@@ -105,5 +130,6 @@ try {
   assert.equal(await readRegularException(), true);
   console.log(`${await browser.version()}: private warnings and one-time exception passed, statistics and session exceptions stayed separate`);
 } finally {
-  await browser.close();
+  if (edge) await edge.close();
+  else await browser.close();
 }

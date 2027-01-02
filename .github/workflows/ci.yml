@@ -68,6 +68,7 @@ jobs:
               assert archive.read("model/meta.json") == Path("outputs_export/v2_meta.json").read_bytes()
           PY
           node tests/test_onnx_web.mjs test-results/ci-candidate/model tests/fixtures/v2_model_cases.json
+          PHISHGUARD_MODEL_DIR=test-results/ci-candidate/model node tests/probe_popular.mjs
 
       - name: Run both Firefox packages in Firefox 140
         shell: bash
@@ -94,6 +95,11 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Setup Node.js for WHATWG URL normalization
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
 
       - name: Setup Python
         uses: actions/setup-python@v5

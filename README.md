@@ -117,7 +117,7 @@ npm run test:e2e:incognito -- chrome extension
 npm run test:e2e:incognito -- edge extension
 ```
 
-Set `PHISHGUARD_BROWSER_PATH` for a browser installed outside the default Windows path. The regular Edge E2E suite uses a matching [Edge WebDriver](https://developer.microsoft.com/en-us/microsoft-edge/tools/webdriver/) on `PATH` or in `PHISHGUARD_EDGE_DRIVER`. The separate incognito suite enables incognito access in a temporary test profile.
+Set `PHISHGUARD_BROWSER_PATH` for a browser installed outside the default Windows path. Both Edge suites use a matching [Edge WebDriver](https://developer.microsoft.com/en-us/microsoft-edge/tools/webdriver/) on `PATH` or in `PHISHGUARD_EDGE_DRIVER`. The private-window tests enable access in a temporary profile and verify that private checks leave regular statistics and exceptions intact.
 
 ### Build extension packages from source
 
