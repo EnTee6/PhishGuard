@@ -1,0 +1,181 @@
+{
+  "test_rows": 168060,
+  "test_fingerprint_sha256": "08b746f0ee2c22383cc2ffe8460e21c59d822b3dc95d4301ad3c3ff4aec023c1",
+  "training_hostnames_sha256": "8a9f75146501fbca68605199ce8c888aa5953d246313a73d28eef4728b11bf18",
+  "first_date": "2025-09-08",
+  "last_date": "2025-12-16",
+  "default": {
+    "model_id": "cf855e2575ea",
+    "overall": {
+      "threshold": 0.9932406129829678,
+      "tp": 46569,
+      "fp": 98,
+      "fn": 30231,
+      "tn": 91162,
+      "recall": 0.6063671875,
+      "false_positive_rate": 0.0010738549200087662,
+      "precision": 0.9979000149998929,
+      "accuracy": 0.8195346899916697,
+      "roc_auc": 0.9753806657603733,
+      "average_precision": 0.97897221972279,
+      "brier": 0.04704005212188585
+    },
+    "by_month": {
+      "2025-09": {
+        "urls": 31692,
+        "tp": 1146,
+        "fp": 34,
+        "fn": 3133,
+        "tn": 27379,
+        "prevalence": 0.13501830114855484,
+        "recall": 0.26781958401495676,
+        "precision": 0.9711864406779661,
+        "false_positive_rate": 0.0012402874548571845
+      },
+      "2025-10": {
+        "urls": 114043,
+        "tp": 34186,
+        "fp": 59,
+        "fn": 19140,
+        "tn": 60658,
+        "prevalence": 0.46759555606218706,
+        "recall": 0.6410756479015864,
+        "precision": 0.9982771207475544,
+        "false_positive_rate": 0.0009717212642258346
+      },
+      "2025-11": {
+        "urls": 21308,
+        "tp": 11237,
+        "fp": 2,
+        "fn": 7958,
+        "tn": 2111,
+        "prevalence": 0.9008353669983105,
+        "recall": 0.5854128679343579,
+        "precision": 0.999822048224931,
+        "false_positive_rate": 0.000946521533364884
+      },
+      "2025-12": {
+        "urls": 1017,
+        "tp": 0,
+        "fp": 3,
+        "fn": 0,
+        "tn": 1014,
+        "prevalence": 0.0,
+        "recall": null,
+        "precision": 0.0,
+        "false_positive_rate": 0.0029498525073746312
+      }
+    },
+    "by_hostname_overlap": {
+      "seen_in_training_split": {
+        "urls": 57666,
+        "tp": 532,
+        "fp": 14,
+        "fn": 1721,
+        "tn": 55399,
+        "prevalence": 0.039069815836021225,
+        "recall": 0.23612960497114957,
+        "precision": 0.9743589743589743,
+        "false_positive_rate": 0.00025264829552632055
+      },
+      "unseen_in_training_split": {
+        "urls": 110394,
+        "tp": 46037,
+        "fp": 84,
+        "fn": 28510,
+        "tn": 35763,
+        "prevalence": 0.6752812652861568,
+        "recall": 0.6175567091901754,
+        "precision": 0.9981787038442358,
+        "false_positive_rate": 0.0023432923257176333
+      }
+    }
+  },
+  "candidate": {
+    "model_id": "2db3be643c1e",
+    "overall": {
+      "threshold": 0.9660482258308807,
+      "tp": 47338,
+      "fp": 65,
+      "fn": 29462,
+      "tn": 91195,
+      "recall": 0.6163802083333333,
+      "false_positive_rate": 0.0007122507122507123,
+      "precision": 0.9986287787692762,
+      "accuracy": 0.8243067951921933,
+      "roc_auc": 0.9780227903106509,
+      "average_precision": 0.9811334096052647,
+      "brier": 0.04477954122187629
+    },
+    "by_month": {
+      "2025-09": {
+        "urls": 31692,
+        "tp": 893,
+        "fp": 21,
+        "fn": 3386,
+        "tn": 27392,
+        "prevalence": 0.13501830114855484,
+        "recall": 0.20869362000467398,
+        "precision": 0.9770240700218819,
+        "false_positive_rate": 0.000766059898588261
+      },
+      "2025-10": {
+        "urls": 114043,
+        "tp": 34318,
+        "fp": 38,
+        "fn": 19008,
+        "tn": 60679,
+        "prevalence": 0.46759555606218706,
+        "recall": 0.6435509882608859,
+        "precision": 0.9988939341017581,
+        "false_positive_rate": 0.0006258543735691816
+      },
+      "2025-11": {
+        "urls": 21308,
+        "tp": 12127,
+        "fp": 0,
+        "fn": 7068,
+        "tn": 2113,
+        "prevalence": 0.9008353669983105,
+        "recall": 0.631779109143006,
+        "precision": 1.0,
+        "false_positive_rate": 0.0
+      },
+      "2025-12": {
+        "urls": 1017,
+        "tp": 0,
+        "fp": 6,
+        "fn": 0,
+        "tn": 1011,
+        "prevalence": 0.0,
+        "recall": null,
+        "precision": 0.0,
+        "false_positive_rate": 0.0058997050147492625
+      }
+    },
+    "by_hostname_overlap": {
+      "seen_in_training_split": {
+        "urls": 57666,
+        "tp": 506,
+        "fp": 6,
+        "fn": 1747,
+        "tn": 55407,
+        "prevalence": 0.039069815836021225,
+        "recall": 0.22458943630714603,
+        "precision": 0.98828125,
+        "false_positive_rate": 0.00010827784093985166
+      },
+      "unseen_in_training_split": {
+        "urls": 110394,
+        "tp": 46832,
+        "fp": 59,
+        "fn": 27715,
+        "tn": 35788,
+        "prevalence": 0.6752812652861568,
+        "recall": 0.6282211222450266,
+        "precision": 0.998741762811627,
+        "false_positive_rate": 0.001645883895444528
+      }
+    }
+  }
+}

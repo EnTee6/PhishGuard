@@ -1,0 +1,464 @@
+{
+  "default_id": "cf855e2575ea",
+  "candidate_id": "2db3be643c1e",
+  "external_sha256": "478934ab073f16d66f0e3dbea221e4cf551ee6eaf1122c9a7c28d529d5ce3d64",
+  "calibration": {
+    "urls": 40577,
+    "tp": 3988,
+    "fp": 24,
+    "fn": 5581,
+    "tn": 30984,
+    "prevalence": 0.23582324962417134,
+    "recall": 0.41676246211725365,
+    "precision": 0.9940179461615155,
+    "false_positive_rate": 0.0007739938080495357,
+    "decision_changes": 0,
+    "raw_python": {
+      "urls": 40577,
+      "tp": 3987,
+      "fp": 24,
+      "fn": 5582,
+      "tn": 30984,
+      "prevalence": 0.23582324962417134,
+      "recall": 0.4166579579893406,
+      "precision": 0.994016454749439,
+      "false_positive_rate": 0.0007739938080495357
+    },
+    "normalized_python": {
+      "urls": 40577,
+      "tp": 3988,
+      "fp": 24,
+      "fn": 5581,
+      "tn": 30984,
+      "prevalence": 0.23582324962417134,
+      "recall": 0.41676246211725365,
+      "precision": 0.9940179461615155,
+      "false_positive_rate": 0.0007739938080495357
+    },
+    "normalization_decision_changes": 1,
+    "max_score_delta": 1.9003986455601307e-06,
+    "minimum_web_margin": 9.920774223237672e-07
+  },
+  "phishtrap": {
+    "audit": {
+      "input_rows": 2994,
+      "conflicting_rows": 0,
+      "duplicates": 0,
+      "overlap": 5,
+      "retained": 2989,
+      "normalized_urls_sha256": "bab8183264f342325b81e32ccf87bc4cc198f4c3cfe46d998b52a393a6c35300"
+    },
+    "first_date": "2026-08-02",
+    "last_date": "2027-01-02",
+    "default": {
+      "overall": {
+        "urls": 2989,
+        "tp": 1280,
+        "fp": 906,
+        "fn": 212,
+        "tn": 591,
+        "prevalence": 0.499163599866176,
+        "recall": 0.8579088471849866,
+        "precision": 0.585544373284538,
+        "false_positive_rate": 0.6052104208416834
+      },
+      "by_14_days": {
+        "2026-08-02": {
+          "urls": 1493,
+          "tp": 0,
+          "fp": 903,
+          "fn": 0,
+          "tn": 590,
+          "prevalence": 0.0,
+          "recall": null,
+          "precision": 0.0,
+          "false_positive_rate": 0.6048225050234427
+        },
+        "2026-09-27": {
+          "urls": 2,
+          "tp": 0,
+          "fp": 1,
+          "fn": 0,
+          "tn": 1,
+          "prevalence": 0.0,
+          "recall": null,
+          "precision": 0.0,
+          "false_positive_rate": 0.5
+        },
+        "2026-11-22": {
+          "urls": 1,
+          "tp": 0,
+          "fp": 1,
+          "fn": 0,
+          "tn": 0,
+          "prevalence": 0.0,
+          "recall": null,
+          "precision": 0.0,
+          "false_positive_rate": 1.0
+        },
+        "2026-12-06": {
+          "urls": 1,
+          "tp": 0,
+          "fp": 1,
+          "fn": 0,
+          "tn": 0,
+          "prevalence": 0.0,
+          "recall": null,
+          "precision": 0.0,
+          "false_positive_rate": 1.0
+        },
+        "2026-12-20": {
+          "urls": 1492,
+          "tp": 1280,
+          "fp": 0,
+          "fn": 212,
+          "tn": 0,
+          "prevalence": 1.0,
+          "recall": 0.8579088471849866,
+          "precision": 1.0,
+          "false_positive_rate": null
+        }
+      },
+      "by_hostname_overlap": {
+        "seen": {
+          "urls": 202,
+          "tp": 62,
+          "fp": 50,
+          "fn": 1,
+          "tn": 89,
+          "prevalence": 0.3118811881188119,
+          "recall": 0.9841269841269841,
+          "precision": 0.5535714285714286,
+          "false_positive_rate": 0.3597122302158273
+        },
+        "unseen": {
+          "urls": 2787,
+          "tp": 1218,
+          "fp": 856,
+          "fn": 211,
+          "tn": 502,
+          "prevalence": 0.5127377108001435,
+          "recall": 0.8523442967109867,
+          "precision": 0.5872709739633558,
+          "false_positive_rate": 0.6303387334315169
+        }
+      }
+    },
+    "candidate": {
+      "overall": {
+        "urls": 2989,
+        "tp": 1267,
+        "fp": 749,
+        "fn": 225,
+        "tn": 748,
+        "prevalence": 0.499163599866176,
+        "recall": 0.849195710455764,
+        "precision": 0.6284722222222222,
+        "false_positive_rate": 0.5003340013360054
+      },
+      "by_14_days": {
+        "2026-08-02": {
+          "urls": 1493,
+          "tp": 0,
+          "fp": 746,
+          "fn": 0,
+          "tn": 747,
+          "prevalence": 0.0,
+          "recall": null,
+          "precision": 0.0,
+          "false_positive_rate": 0.4996651038178165
+        },
+        "2026-09-27": {
+          "urls": 2,
+          "tp": 0,
+          "fp": 1,
+          "fn": 0,
+          "tn": 1,
+          "prevalence": 0.0,
+          "recall": null,
+          "precision": 0.0,
+          "false_positive_rate": 0.5
+        },
+        "2026-11-22": {
+          "urls": 1,
+          "tp": 0,
+          "fp": 1,
+          "fn": 0,
+          "tn": 0,
+          "prevalence": 0.0,
+          "recall": null,
+          "precision": 0.0,
+          "false_positive_rate": 1.0
+        },
+        "2026-12-06": {
+          "urls": 1,
+          "tp": 0,
+          "fp": 1,
+          "fn": 0,
+          "tn": 0,
+          "prevalence": 0.0,
+          "recall": null,
+          "precision": 0.0,
+          "false_positive_rate": 1.0
+        },
+        "2026-12-20": {
+          "urls": 1492,
+          "tp": 1267,
+          "fp": 0,
+          "fn": 225,
+          "tn": 0,
+          "prevalence": 1.0,
+          "recall": 0.849195710455764,
+          "precision": 1.0,
+          "false_positive_rate": null
+        }
+      },
+      "by_hostname_overlap": {
+        "seen": {
+          "urls": 202,
+          "tp": 61,
+          "fp": 39,
+          "fn": 2,
+          "tn": 100,
+          "prevalence": 0.3118811881188119,
+          "recall": 0.9682539682539683,
+          "precision": 0.61,
+          "false_positive_rate": 0.2805755395683453
+        },
+        "unseen": {
+          "urls": 2787,
+          "tp": 1206,
+          "fp": 710,
+          "fn": 223,
+          "tn": 648,
+          "prevalence": 0.5127377108001435,
+          "recall": 0.8439468159552135,
+          "precision": 0.6294363256784968,
+          "false_positive_rate": 0.5228276877761414
+        }
+      }
+    }
+  },
+  "phreshphish": {
+    "audit": {
+      "input_rows": 168060,
+      "conflicting_rows": 0,
+      "duplicates": 14,
+      "overlap": 3,
+      "retained": 168043,
+      "normalized_urls_sha256": "028e67ceffdd8e6da21257973650fe00a43b59196eda8bbf53df4c7e935dc106"
+    },
+    "first_date": "2025-09-08",
+    "last_date": "2025-12-16",
+    "default": {
+      "overall": {
+        "urls": 168043,
+        "tp": 46568,
+        "fp": 98,
+        "fn": 30231,
+        "tn": 91146,
+        "prevalence": 0.4570199294228263,
+        "recall": 0.6063620620060157,
+        "precision": 0.9978999699995714,
+        "false_positive_rate": 0.0010740432247599843
+      },
+      "by_14_days": {
+        "2025-09-08": {
+          "urls": 18421,
+          "tp": 652,
+          "fp": 23,
+          "fn": 1784,
+          "tn": 15962,
+          "prevalence": 0.13224037782965095,
+          "recall": 0.2676518883415435,
+          "precision": 0.965925925925926,
+          "false_positive_rate": 0.0014388489208633094
+        },
+        "2025-09-22": {
+          "urls": 18222,
+          "tp": 623,
+          "fp": 15,
+          "fn": 1536,
+          "tn": 16048,
+          "prevalence": 0.11848315223356383,
+          "recall": 0.2885595182955072,
+          "precision": 0.9764890282131662,
+          "false_positive_rate": 0.0009338230716553571
+        },
+        "2025-10-06": {
+          "urls": 27919,
+          "tp": 856,
+          "fp": 25,
+          "fn": 1370,
+          "tn": 25668,
+          "prevalence": 0.0797306493785594,
+          "recall": 0.38454627133872415,
+          "precision": 0.9716231555051078,
+          "false_positive_rate": 0.0009730276729070174
+        },
+        "2025-10-20": {
+          "urls": 87962,
+          "tp": 37216,
+          "fp": 30,
+          "fn": 20368,
+          "tn": 30348,
+          "prevalence": 0.6546463245492372,
+          "recall": 0.6462906362878578,
+          "precision": 0.9991945443806046,
+          "false_positive_rate": 0.0009875567845151097
+        },
+        "2025-11-03": {
+          "urls": 14506,
+          "tp": 7221,
+          "fp": 2,
+          "fn": 5173,
+          "tn": 2110,
+          "prevalence": 0.854405073762581,
+          "recall": 0.5826206228820398,
+          "precision": 0.9997231067423509,
+          "false_positive_rate": 0.000946969696969697
+        },
+        "2025-12-15": {
+          "urls": 1013,
+          "tp": 0,
+          "fp": 3,
+          "fn": 0,
+          "tn": 1010,
+          "prevalence": 0.0,
+          "recall": null,
+          "precision": 0.0,
+          "false_positive_rate": 0.0029615004935834156
+        }
+      },
+      "by_hostname_overlap": {
+        "seen": {
+          "urls": 57654,
+          "tp": 532,
+          "fp": 14,
+          "fn": 1721,
+          "tn": 55387,
+          "prevalence": 0.039077947757310855,
+          "recall": 0.23612960497114957,
+          "precision": 0.9743589743589743,
+          "false_positive_rate": 0.0002527030198010866
+        },
+        "unseen": {
+          "urls": 110389,
+          "tp": 46036,
+          "fp": 84,
+          "fn": 28510,
+          "tn": 35759,
+          "prevalence": 0.6753027928507369,
+          "recall": 0.6175515788908862,
+          "precision": 0.9981786643538595,
+          "false_positive_rate": 0.00234355383198951
+        }
+      }
+    },
+    "candidate": {
+      "overall": {
+        "urls": 168043,
+        "tp": 47339,
+        "fp": 65,
+        "fn": 29460,
+        "tn": 91179,
+        "prevalence": 0.4570199294228263,
+        "recall": 0.6164012552246774,
+        "precision": 0.9986288076955531,
+        "false_positive_rate": 0.0007123756082591732
+      },
+      "by_14_days": {
+        "2025-09-08": {
+          "urls": 18421,
+          "tp": 437,
+          "fp": 14,
+          "fn": 1999,
+          "tn": 15971,
+          "prevalence": 0.13224037782965095,
+          "recall": 0.17939244663382595,
+          "precision": 0.9689578713968958,
+          "false_positive_rate": 0.0008758210822646231
+        },
+        "2025-09-22": {
+          "urls": 18222,
+          "tp": 581,
+          "fp": 11,
+          "fn": 1578,
+          "tn": 16052,
+          "prevalence": 0.11848315223356383,
+          "recall": 0.26910606762389994,
+          "precision": 0.981418918918919,
+          "false_positive_rate": 0.0006848035858805951
+        },
+        "2025-10-06": {
+          "urls": 27919,
+          "tp": 826,
+          "fp": 16,
+          "fn": 1400,
+          "tn": 25677,
+          "prevalence": 0.0797306493785594,
+          "recall": 0.3710691823899371,
+          "precision": 0.9809976247030879,
+          "false_positive_rate": 0.0006227377106604912
+        },
+        "2025-10-20": {
+          "urls": 87962,
+          "tp": 37748,
+          "fp": 18,
+          "fn": 19836,
+          "tn": 30360,
+          "prevalence": 0.6546463245492372,
+          "recall": 0.6555293136982495,
+          "precision": 0.9995233808187258,
+          "false_positive_rate": 0.0005925340707090658
+        },
+        "2025-11-03": {
+          "urls": 14506,
+          "tp": 7747,
+          "fp": 0,
+          "fn": 4647,
+          "tn": 2112,
+          "prevalence": 0.854405073762581,
+          "recall": 0.6250605131515249,
+          "precision": 1.0,
+          "false_positive_rate": 0.0
+        },
+        "2025-12-15": {
+          "urls": 1013,
+          "tp": 0,
+          "fp": 6,
+          "fn": 0,
+          "tn": 1007,
+          "prevalence": 0.0,
+          "recall": null,
+          "precision": 0.0,
+          "false_positive_rate": 0.005923000987166831
+        }
+      },
+      "by_hostname_overlap": {
+        "seen": {
+          "urls": 57654,
+          "tp": 506,
+          "fp": 6,
+          "fn": 1747,
+          "tn": 55395,
+          "prevalence": 0.039077947757310855,
+          "recall": 0.22458943630714603,
+          "precision": 0.98828125,
+          "false_positive_rate": 0.0001083012942004657
+        },
+        "unseen": {
+          "urls": 110389,
+          "tp": 46833,
+          "fp": 59,
+          "fn": 27713,
+          "tn": 35784,
+          "prevalence": 0.6753027928507369,
+          "recall": 0.6282429640758727,
+          "precision": 0.9987417896442891,
+          "false_positive_rate": 0.0016460675724688223
+        }
+      }
+    }
+  }
+}

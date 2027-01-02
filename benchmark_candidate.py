@@ -83,14 +83,35 @@ def benchmark(parquet, cache, cache_ngram):
     }
 
 
+def verify_report(report, stored):
+    """Check all cohort counts and rates against a fresh run, including group assignment."""
+    for model in ("default", "candidate"):
+        for key in ("model_id", "by_month", "by_hostname_overlap"):
+            if stored.get(model, {}).get(key) != report[model][key]:
+                raise ValueError(f"Stored {model} {key} differs from recomputed values.")
+        overall = stored[model].get("overall", {})
+        for key, value in report[model]["overall"].items():
+            if key in {"roc_auc", "average_precision", "brier"}:
+                if not np.isclose(overall.get(key, np.nan), value, rtol=0, atol=1e-10):
+                    raise ValueError(f"Stored {model} {key} differs from recomputed values.")
+            elif overall.get(key) != value:
+                raise ValueError(f"Stored {model} {key} differs from recomputed values.")
+    for key in report.keys() - {"default", "candidate"}:
+        if stored.get(key) != report[key]:
+            raise ValueError(f"Stored {key} differs from recomputed values.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, required=True, help="Pinned PhreshPhish URL parquet")
     parser.add_argument("--cache", type=Path, default=Path("cache_phresh_v2.npz"))
     parser.add_argument("--cache-ngram", type=Path, default=Path("cache_phresh_ngram_v2.npz"))
+    parser.add_argument("--verify", type=Path, help="Compare a saved evaluation with this run")
     args = parser.parse_args()
     try:
         report = benchmark(args.data, args.cache, args.cache_ngram)
+        if args.verify:
+            verify_report(report, json.loads(args.verify.read_bytes()))
     except (OSError, ValueError) as error:
         parser.exit(1, f"Benchmark error: {error}\n")
     print(json.dumps(report, indent=2, allow_nan=False))

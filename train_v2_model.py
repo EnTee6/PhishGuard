@@ -16,8 +16,10 @@ from model_artifacts import model_fingerprint
 FUSION_END = "2025-08-16"
 CALIBRATION_END = "2025-09-08"
 FUSION_START = "2025-07-01"
-LOGIT_EPSILON = 1e-6
+SELECTION_START = "2025-08-01"
 TARGET_FPR = 0.001
+CALIBRATION_FPR = 0.0008
+SCORE_MARGIN = 1e-6
 
 
 def stacking_inputs(probabilities, meta):
@@ -61,6 +63,42 @@ def metrics(y, scores, threshold):
     }
 
 
+def warning_threshold(benign, rate, *, calibration_scores=None):
+    # Leave room for ONNX Web rounding on both sides of the inclusive threshold.
+    if not 0 < rate < 1 or not len(benign):
+        raise ValueError("Expected benign scores and a rate between zero and one.")
+    cutoff = np.quantile(benign, 1 - rate, method="higher")
+    scores = benign if calibration_scores is None else calibration_scores
+    if not np.isfinite(cutoff) or not np.all(np.isfinite(scores)):
+        raise ValueError("Expected finite calibration scores.")
+    for score in np.sort(scores[scores > cutoff]):
+        if score - cutoff >= 2 * SCORE_MARGIN:
+            break
+        cutoff = score
+    if cutoff + SCORE_MARGIN >= 1:
+        raise ValueError("No stable warning threshold below saturation.")
+    return float(cutoff + SCORE_MARGIN)
+
+
+def select_fusion(probabilities, labels, dates, original):
+    fit = dates < SELECTION_START
+    select = ~fit
+    if (np.any(dates < FUSION_START) or np.any(dates >= FUSION_END)
+            or any(np.unique(labels[mask]).size != 2 for mask in (fit, select))):
+        raise ValueError("Expected two chronological fusion cohorts with both labels.")
+    trials = []
+    for epsilon in (None, 0.1, 0.01, 1e-6):
+        inputs = stacking_inputs(probabilities, {**original, "logit_epsilon": epsilon})
+        for strength in (0.01, 0.1, 0.5, 1.0):
+            classifier = LogisticRegression(C=strength, max_iter=1000).fit(inputs[fit], labels[fit])
+            scores = classifier.predict_proba(inputs[select])[:, 1]
+            threshold = warning_threshold(scores[labels[select] == 0], TARGET_FPR)
+            detected = int(np.count_nonzero(scores[labels[select] == 1] >= threshold))
+            trials.append({"logit_epsilon": epsilon, "C": strength, "tp": detected})
+    best = max(trials, key=lambda trial: trial["tp"])
+    return best, trials
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, required=True)
@@ -87,21 +125,35 @@ def main():
     H = load_ngrams(urls, args.cache_ngram)
     probabilities = component_scores(args.base_model, original, X[rows], H[rows])
 
+    best, trials = select_fusion(
+        {name: values[fit[rows]] for name, values in probabilities.items()}, y[fit], dates[fit], original,
+    )
     meta = {
-        **original, "model_version": "2.0.0", "logit_epsilon": LOGIT_EPSILON,
+        **original, "model_version": "2.2.0",
         "base_model_sha256": base_fingerprint,
     }
+    if best["logit_epsilon"] is not None:
+        meta["logit_epsilon"] = best["logit_epsilon"]
+        meta["note"] = "Inputs are base probabilities followed by their clipped logits in model order."
     input_data = stacking_inputs(probabilities, meta)
-    fusion = LogisticRegression(C=0.5, max_iter=1000).fit(input_data[fit[rows]], y[fit])
+    fusion = LogisticRegression(C=best["C"], max_iter=1000).fit(input_data[fit[rows]], y[fit])
     meta["coef"] = fusion.coef_[0].tolist()
     meta["intercept"] = float(fusion.intercept_[0])
-    meta["note"] = "Inputs are base probabilities followed by their clipped logits in model order."
     scores = stack_scores(probabilities, meta)
     benign = scores[calibration[rows] & (y[rows] == 0)]
-    threshold = float(np.nextafter(np.quantile(benign, 1 - TARGET_FPR, method="higher"), 1.0))
+    # Reserve headroom below the deployment cap for temporal drift.
+    threshold = warning_threshold(benign, CALIBRATION_FPR, calibration_scores=scores[calibration[rows]])
     meta["threshold_fpr_0.1pct"] = threshold
     baseline = stack_scores(probabilities, original)
     report = {
+        "model_version": meta["model_version"],
+        "selection_dates": [SELECTION_START, FUSION_END],
+        "selection_fpr": TARGET_FPR,
+        "selection_rows": int(np.count_nonzero(dates[fit] >= SELECTION_START)),
+        "selected": best,
+        "trials": trials,
+        "calibration_fpr": CALIBRATION_FPR,
+        "score_margin": SCORE_MARGIN,
         "base_model_sha256": base_fingerprint,
         "fusion_rows": int(fit.sum()),
         "threshold_rows": int(calibration.sum()),
@@ -116,7 +168,7 @@ def main():
         parser.error("The base model changed during training.")
     args.out.mkdir(parents=True, exist_ok=True)
     for name, data in (("meta.json", meta), ("v2_report.json", report)):
-        (args.out / name).write_text(json.dumps(data, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+        (args.out / name).write_text(json.dumps(data, indent=2, allow_nan=False) + "\n", encoding="utf-8", newline="\n")
     print(json.dumps(report, indent=2))
 
 
