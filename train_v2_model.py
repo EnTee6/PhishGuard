@@ -33,6 +33,16 @@ def stack_scores(probabilities, meta):
     return expit(stacking_inputs(probabilities, meta) @ meta["coef"] + meta["intercept"])
 
 
+def component_scores(model, meta, features, ngrams):
+    probabilities = {
+        name: onnx_proba(str(model / f"{name}.onnx"), features)
+        for name in meta["onnx_models"]
+    }
+    weights = np.fromfile(model / meta["ngram"]["weights_file"], dtype=np.float32).astype(np.float64)
+    probabilities["svm"] = expit(ngrams @ weights + meta["ngram"]["bias"])
+    return probabilities
+
+
 def metrics(y, scores, threshold):
     positive = y == 1
     warned = scores >= threshold
@@ -74,13 +84,8 @@ def main():
         parser.error("Expected disjoint chronological cohorts with both labels.")
     rows = fit | calibration | test
     print("Computing frozen component scores for fit, calibration and test.", flush=True)
-    probabilities = {
-        name: onnx_proba(str(args.base_model / f"{name}.onnx"), X[rows])
-        for name in original["onnx_models"]
-    }
     H = load_ngrams(urls, args.cache_ngram)
-    weights = np.fromfile(args.base_model / original["ngram"]["weights_file"], dtype=np.float32)
-    probabilities["svm"] = expit(H[rows] @ weights.astype(np.float64) + original["ngram"]["bias"])
+    probabilities = component_scores(args.base_model, original, X[rows], H[rows])
 
     meta = {
         **original, "model_version": "2.0.0", "logit_epsilon": LOGIT_EPSILON,

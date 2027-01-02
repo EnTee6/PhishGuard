@@ -16,3 +16,9 @@ def model_fingerprint(directory, *, metadata=None):
             with (directory / name).open("rb") as file:
                 digest.update(hashlib.file_digest(file, "sha256").digest())
     return digest.hexdigest()
+
+
+def require_frozen_components(default, candidate):
+    for field in ("models", "onnx_models", "ngram"):
+        if field not in default or candidate.get(field) != default[field]:
+            raise ValueError(f"Candidate component configuration must match the base model ({field}).")

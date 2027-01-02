@@ -59,7 +59,7 @@ def load_reference():
             return threshold, archive["te"], archive["t_stack"]
 
 
-def benchmark(parquet):
+def load_pinned_test(parquet):
     threshold, indices, scores = load_reference()
     # Match export_onnx.load_data: keep the first occurrence of each URL in source order.
     data = pd.read_parquet(parquet, columns=["url", "label", "date", "split"])
@@ -75,6 +75,11 @@ def benchmark(parquet):
             or not np.all(np.isfinite(scores) & (scores >= 0) & (scores <= 1))):
         raise ValueError("Saved test scores do not align with the pinned test rows.")
 
+    return test, threshold, scores
+
+
+def benchmark(parquet):
+    test, threshold, scores = load_pinned_test(parquet)
     dates = test["date"].astype(str).to_numpy()
     labels = test["label"].to_numpy()
     months = np.array([date[:7] for date in dates])

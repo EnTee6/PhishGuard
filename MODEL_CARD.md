@@ -2,7 +2,7 @@
 
 | Field | Detail |
 | --- | --- |
-| Default model | Stacked URL classifier packaged in `outputs_export/`. The v2.0.0 development build uses the same default model and warning threshold as v1.4.0. The dashboard model ID is derived from the bundled model files. |
+| Default model | Stacked URL classifier packaged in `outputs_export/`. v2.1.0 bundles the default model and warning threshold used in v1.4.0. The dashboard model ID is derived from the bundled model files. |
 | Inputs | An HTTP(S) URL. The classifier derives 33 lexical URL features and hashed character 3–5 grams with 65,536 dimensions. It does not inspect page content. |
 | Architecture | XGBoost and Random Forest (ONNX), a linear SVM evaluated in JavaScript, and a logistic regression combiner. |
 | Intended use | On-device phishing triage and warnings for top-level browser navigation and manual URL checks. |
@@ -57,9 +57,26 @@ The training report and candidate metadata record the SHA-256 fingerprint of the
 python train_v2_model.py --data phreshphish_urls.parquet --cache cache_phresh_v2.npz --cache-ngram cache_phresh_ngram_v2.npz --out reproduction/v2_candidate
 ```
 
+### v2.1.0 candidate re-evaluation
+
+We recomputed scores from the exact bundled model files over the 168,060 pinned PhreshPhish test URLs and reproduced the reference warning decisions for the default model. Each model was evaluated at its shipped threshold. At those thresholds the default model detected 46,569 phishing URLs with 98 false positives. The candidate detected 34,402 phishing URLs with 128 false positives, so it remains an experimental download.
+
+| Hostname cohort | URLs | Default recall | Candidate recall | Default false-positive rate | Candidate false-positive rate |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Seen in the dataset's `train` split | 57,666 | 23.61% | 19.84% | 0.0253% | 0.0199% |
+| Unseen in the dataset's `train` split | 110,394 | 61.76% | 45.55% | 0.2343% | 0.3264% |
+
+The cohort uses exact hostname groups from preprocessing. The dataset's `train` split includes the training and calibration windows used by the models. The two cohorts have different class balances, and the December test cohort contains only benign URLs. The comparison uses the same historical holdout as the original evaluation.
+
+The [aggregate report](docs/v2.1.0-candidate-evaluation.json) includes model IDs, monthly results, confusion counts, and the fingerprint of the hostname set in the dataset's `train` split. The comparison uses the historical Python URL preprocessing. Reproduce it with the pinned parquet from `download_phreshphish.py`. The command checks the training-host fingerprint, verifies that both models share the frozen components, and creates feature caches at the specified paths if needed.
+
+```sh
+python benchmark_candidate.py --data phreshphish_urls.parquet --cache cache_phresh_v2.npz --cache-ngram cache_phresh_ngram_v2.npz
+```
+
 ## Limitations
 
 - The test set is 45.7% phishing. Precision will depend on how common phishing is in the traffic being scanned.
 - The score is useful for ranking and has not been validated as a calibrated probability for ordinary browsing.
 - New campaigns, changed URL patterns, and language or region differences can affect performance. No current real-world accuracy or per-language performance is claimed.
-- The classifier can miss phishing on familiar-looking URLs or flag benign pages. It cannot assess the page body or steps after navigation. The extension's warning follows navigation commit, so it does not prevent the initial request.
+- The URL classifier can miss phishing on familiar-looking URLs or flag benign pages. The benchmark measures the model's URL score at the warning threshold. Browser-side rules and opt-in form signals operate separately. Model warnings follow navigation commit.

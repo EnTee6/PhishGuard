@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
-from model_artifacts import model_fingerprint
+from model_artifacts import model_fingerprint, require_frozen_components
 
 ROOT = Path(__file__).resolve().parent
 EXTENSION = ROOT / "extension"
@@ -15,6 +15,8 @@ def candidate_overrides(model_dir, metadata):
     candidate = json.loads(metadata)
     if not isinstance(candidate, dict) or candidate.get("base_model_sha256") != model_fingerprint(model_dir):
         raise ValueError("Candidate requires the exact base model used during training. Rebuild with the bundled model.")
+    default = json.loads((model_dir / "meta.json").read_bytes())
+    require_frozen_components(default, candidate)
     model_id = model_fingerprint(model_dir, metadata=metadata)[:12]
     return {
         "model/meta.json": metadata,

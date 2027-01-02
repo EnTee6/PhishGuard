@@ -15,10 +15,12 @@ class CandidatePackagingTest(unittest.TestCase):
     def test_candidate_requires_the_exact_training_model(self):
         with TemporaryDirectory() as tmp:
             directory = Path(tmp)
+            base = {"models": ["svm"], "onnx_models": [], "ngram": {"bias": 0.1}}
             for name in MODEL_FILES:
-                (directory / name).write_bytes(name.encode())
+                (directory / name).write_bytes(json.dumps(base).encode() if name == "meta.json" else name.encode())
             fingerprint = model_fingerprint(directory)
-            candidate = json.dumps({"base_model_sha256": fingerprint}).encode()
+            metadata = {**base, "base_model_sha256": fingerprint}
+            candidate = json.dumps(metadata).encode()
             overrides = candidate_overrides(directory, candidate)
             self.assertEqual(overrides["model/meta.json"], candidate)
             self.assertEqual(
@@ -27,6 +29,8 @@ class CandidatePackagingTest(unittest.TestCase):
             )
             with self.assertRaisesRegex(ValueError, "exact base model"):
                 candidate_overrides(directory, b"{}")
+            with self.assertRaisesRegex(ValueError, "component configuration"):
+                candidate_overrides(directory, json.dumps({**metadata, "ngram": {"bias": 0.6}}).encode())
             for name in ("ngram_w.bin", "rf.onnx", "meta.json", "feature_spec.json"):
                 with self.subTest(file=name):
                     file = directory / name
